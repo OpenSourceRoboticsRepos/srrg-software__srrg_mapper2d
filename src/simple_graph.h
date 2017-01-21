@@ -22,13 +22,13 @@
 #include "closure_buffer.h"
 #include "closure_checker.h"
 
-namespace srrg_mapper2d_core{
+namespace srrg_mapper2d{
 
   using namespace g2o;
   using namespace std;
   using namespace Eigen;
   using namespace srrg_core;
-  using namespace srrg_scan_matcher_core;
+  using namespace srrg_scan_matcher;
 
   typedef std::map<VertexSE2*, Cloud2DWithPose*> VertexSE2Cloud2DMap;
   typedef BlockSolver< BlockSolverTraits<-1, -1> >  SlamBlockSolver;

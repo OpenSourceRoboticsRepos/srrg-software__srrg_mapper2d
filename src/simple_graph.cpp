@@ -1,7 +1,7 @@
 #include "simple_graph.h"
 #include "projective_validator2d.h"
 
-namespace srrg_mapper2d_core {
+namespace srrg_mapper2d {
 
   /////////////////
   //Helper function

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 2.8.3)
-project(srrg_mapper2d_core)
+project(srrg_mapper2d)
 
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
@@ -7,7 +7,7 @@ project(srrg_mapper2d_core)
 find_package(catkin REQUIRED COMPONENTS
   g2o_catkin
   srrg_core
-  srrg_scan_matcher_core
+  srrg_scan_matcher
 )
 
 
@@ -118,12 +118,12 @@ include_directories(${CSPARSE_INCLUDE_DIR})
 ## DEPENDS: system dependencies of this project that dependent projects also need
 catkin_package(
   INCLUDE_DIRS src
-  LIBRARIES srrg_mapper2d_core_library
-  CATKIN_DEPENDS g2o_catkin srrg_core srrg_scan_matcher_core
+  LIBRARIES srrg_mapper2d_library
+  CATKIN_DEPENDS g2o_catkin srrg_core srrg_scan_matcher
 
 #  INCLUDE_DIRS include
-#  LIBRARIES srrg_mapper2d_core
-#  CATKIN_DEPENDS g2o_catkin srrg_core srrg_scan_matcher_core
+#  LIBRARIES srrg_mapper2d
+#  CATKIN_DEPENDS g2o_catkin srrg_core srrg_scan_matcher
 #  DEPENDS system_lib
 )
 
@@ -140,24 +140,24 @@ include_directories(
 )
 
 ## Declare a C++ library
-# add_library(srrg_mapper2d_core
-#   src/${PROJECT_NAME}/srrg_mapper2d_core.cpp
+# add_library(srrg_mapper2d
+#   src/${PROJECT_NAME}/srrg_mapper2d.cpp
 # )
 
 ## Add cmake target dependencies of the library
 ## as an example, code may need to be generated before libraries
 ## either from message generation or dynamic reconfigure
-# add_dependencies(srrg_mapper2d_core ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+# add_dependencies(srrg_mapper2d ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 ## Declare a C++ executable
-# add_executable(srrg_mapper2d_core_node src/srrg_mapper2d_core_node.cpp)
+# add_executable(srrg_mapper2d_node src/srrg_mapper2d_node.cpp)
 
 ## Add cmake target dependencies of the executable
 ## same as for the library above
-# add_dependencies(srrg_mapper2d_core_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+# add_dependencies(srrg_mapper2d_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 ## Specify libraries to link a library or executable target against
-# target_link_libraries(srrg_mapper2d_core_node
+# target_link_libraries(srrg_mapper2d_node
 #   ${catkin_LIBRARIES}
 # )
 
@@ -180,7 +180,7 @@ add_subdirectory(${PROJECT_SOURCE_DIR}/src)
 # )
 
 ## Mark executables and/or libraries for installation
-# install(TARGETS srrg_mapper2d_core srrg_mapper2d_core_node
+# install(TARGETS srrg_mapper2d srrg_mapper2d_node
 #   ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
 #   LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
 #   RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
@@ -205,7 +205,7 @@ add_subdirectory(${PROJECT_SOURCE_DIR}/src)
 #############
 
 ## Add gtest based cpp test target and link libraries
-# catkin_add_gtest(${PROJECT_NAME}-test test/test_srrg_mapper2d_core.cpp)
+# catkin_add_gtest(${PROJECT_NAME}-test test/test_srrg_mapper2d.cpp)
 # if(TARGET ${PROJECT_NAME}-test)
 #   target_link_libraries(${PROJECT_NAME}-test ${PROJECT_NAME})
 # endif()

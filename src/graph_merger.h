@@ -8,7 +8,7 @@
 #include "cloud_processor.h"
 #include "simple_graph.h"
 
-namespace srrg_mapper2d_core {
+namespace srrg_mapper2d {
 
   class GraphMerger{
   public:

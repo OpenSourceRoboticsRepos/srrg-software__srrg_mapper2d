@@ -1,6 +1,6 @@
 #include "graph_merger.h"
 
-namespace srrg_mapper2d_core {
+namespace srrg_mapper2d {
 
   GraphMerger::GraphMerger(SimpleGraph* sgraph){
     _sgraph = sgraph;

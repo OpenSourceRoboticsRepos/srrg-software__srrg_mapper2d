@@ -1,4 +1,4 @@
-add_library(srrg_mapper2d_core_library
+add_library(srrg_mapper2d_library
   simple_graph.cpp
   vertices_finder.cpp
   graph_manipulator.cpp  
@@ -6,7 +6,7 @@ add_library(srrg_mapper2d_core_library
   closure_checker.cpp
   graph_merger.cpp
 )
-target_link_libraries(srrg_mapper2d_core_library
+target_link_libraries(srrg_mapper2d_library
   ${CSPARSE_LIBRARY}
   ${g2o_catkin_LIBRARIES}
   ${catkin_LIBRARIES}

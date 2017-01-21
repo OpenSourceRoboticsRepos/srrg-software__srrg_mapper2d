@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <package>
-  <name>srrg_mapper2d_core</name>
+  <name>srrg_mapper2d</name>
   <version>0.0.0</version>
-  <description>The srrg_mapper2d_core package</description>
+  <description>The srrg_mapper2d package</description>
 
   <!-- One maintainer tag required, multiple allowed, one person per tag --> 
   <!-- Example:  -->
@@ -19,7 +19,7 @@
   <!-- Url tags are optional, but mutiple are allowed, one per tag -->
   <!-- Optional attribute type can be: website, bugtracker, or repository -->
   <!-- Example: -->
-  <!-- <url type="website">http://wiki.ros.org/srrg_mapper2d_core</url> -->
+  <!-- <url type="website">http://wiki.ros.org/srrg_mapper2d</url> -->
 
 
   <!-- Author tags are optional, mutiple are allowed, one per tag -->
@@ -42,10 +42,10 @@
   <buildtool_depend>catkin</buildtool_depend>
   <build_depend>g2o_catkin</build_depend>
   <build_depend>srrg_core</build_depend>
-  <build_depend>srrg_scan_matcher_core</build_depend>
+  <build_depend>srrg_scan_matcher</build_depend>
   <run_depend>g2o_catkin</run_depend>
   <run_depend>srrg_core</run_depend>
-  <run_depend>srrg_scan_matcher_core</run_depend>
+  <run_depend>srrg_scan_matcher</run_depend>
 
 
   <!-- The export tag contains other, unspecified, tags -->
