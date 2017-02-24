@@ -176,7 +176,7 @@ namespace srrg_mapper2d {
 
 
 
-	Eigen::Vector3f colorM(0.6, 0, 0.3);
+	Eigen::Vector3f colorM(0.6, 0, 0);
 	cloud_merged->setColor(colorM);
 	_sgraph->verticesClouds()[reference_vertex] = cloud_merged;
 	vertices_transforms_merged.insert(std::make_pair(v,relative_transf));

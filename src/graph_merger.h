@@ -22,6 +22,8 @@ namespace srrg_mapper2d {
     void addVerticesToMerge(OptimizableGraph::VertexSet& vertices);
     void triggerMerge();
 
+    inline std::vector<OptimizableGraph::VertexSet> verticesToMerge() {return _vsetToMerge;}
+
     void connectNeighbors(OptimizableGraph::Vertex* reference_vertex, std::set<OptimizableGraph::Vertex*> neighbors);
 
     bool checkFreeVertices(OptimizableGraph::VertexSet vertices);
