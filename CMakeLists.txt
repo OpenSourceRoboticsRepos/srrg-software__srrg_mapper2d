@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 2.8.3)
 project(srrg_mapper2d)
 
+find_package(srrg_cmake_modules REQUIRED)
+set(CMAKE_MODULE_PATH ${srrg_cmake_modules_INCLUDE_DIRS})
+
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
 ## is used, also find other catkin packages
@@ -11,7 +14,6 @@ find_package(catkin REQUIRED COMPONENTS
 )
 
 
-set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/cmake_modules)
 set(CMAKE_BUILD_TYPE Release)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} --std=gnu++11")
 
