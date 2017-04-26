@@ -112,7 +112,7 @@ namespace srrg_mapper2d {
     _c2DAligner->setReference(c);
 
     //graph is optimized first so last added edge is satisfied
-    optimize(1);
+    optimize(5);
 
     VerticesFinder vf(_graph);
     OptimizableGraph::VertexSet vset;
@@ -139,11 +139,13 @@ namespace srrg_mapper2d {
       cerr << vset.size() <<  " candidate vertices to match" << endl;
 
     OptimizableGraph::EdgeSet loopClosingEdges;
-    for (std::set<OptimizableGraph::VertexSet>::iterator it = setOfVSet.begin(); it != setOfVSet.end(); it++) {
-      OptimizableGraph::VertexSet myvset = *it;
-      VertexSE2* otherv = dynamic_cast<VertexSE2*> (vf.findClosestVertex(myvset, v));
-      cerr << "Trying match with vertex " << otherv->id() << endl;
+    // for (std::set<OptimizableGraph::VertexSet>::iterator it = setOfVSet.begin(); it != setOfVSet.end(); it++) {
+    //   OptimizableGraph::VertexSet myvset = *it;
+    //   VertexSE2* otherv = dynamic_cast<VertexSE2*> (vf.findClosestVertex(myvset, v));
+    for (OptimizableGraph::VertexSet::iterator it = vset.begin(); it != vset.end(); it++) {
+      VertexSE2* otherv = dynamic_cast<VertexSE2*> (*it);   
 
+      cerr << ">>>>>>>>>>Trying match with vertex " << otherv->id() << endl;
       Cloud2DWithPose* otherc= vertexCloud(otherv);
       _c2DAligner->setCurrent(otherc);
       bool success = false;
@@ -176,7 +178,7 @@ namespace srrg_mapper2d {
 	//logging closure
 	_c2DAligner->logAlign(v->id(), otherv->id());
 
-	//not so close vertex, we try their relative transf as initial guess
+	//we try their relative transf cropped as initial guess
 	Eigen::Isometry2f cropped_delta=delta;
 	float delta_norm=cropped_delta.translation().norm();
 	if (delta_norm>delta_closure_translation_cropping_threshold){
@@ -204,7 +206,7 @@ namespace srrg_mapper2d {
 	_c2DAligner->logAlign(v->id(), otherv->id());
       
 	//we also try with the waypoints as initial guess
-	Cloud2DWithTrajectory* cloudTrajectory = dynamic_cast<Cloud2DWithTrajectory*>(otherc);
+	/*Cloud2DWithTrajectory* cloudTrajectory = dynamic_cast<Cloud2DWithTrajectory*>(otherc);
 	if (cloudTrajectory){
 	  for (size_t wp = 0; wp < cloudTrajectory->trajectory().size(); wp++){
 	    delta.translation() = cloudTrajectory->waypoint(wp).translation();
@@ -218,8 +220,33 @@ namespace srrg_mapper2d {
 	    //logging closure
 	    _c2DAligner->logAlign(v->id(), otherv->id());
 	  }
+	  }*/
+
+	//we also try the pose of other vertices in covariance threshold as initial guess
+	OptimizableGraph::VertexSet vsetInCov;
+	vf.findVerticesInCovariance(v, otherv, vsetInCov);
+
+	for (OptimizableGraph::VertexSet::iterator itcov = vsetInCov.begin(); itcov != vsetInCov.end(); itcov++) {
+	  VertexSE2* vertexcov = dynamic_cast<VertexSE2*> (*itcov);    
+	  if (vertexcov->id() == otherv->id())
+	    continue;
+
+	  cerr << "Vertex " << vertexcov->id() << " is in covariance with " << otherv->id() << endl;
+	
+	  Eigen::Isometry2d transfvcov = vertexcov->estimate().toIsometry().inverse()*otherv->estimate().toIsometry();
+	  delta= transfvcov.cast<float>();
+
+	  cerr << "Tryalign vertex in covariance." << endl;
+	  success = tryAlign(delta);
+	  if (success){
+	    cerr << "Success. Adding edge from vertex in covariance as a closure candidate." << endl;
+	    createCandidateEdgeFromAligner(v, otherv, candidateEdges);
+	  }
+	
+	  //logging closure
+	  _c2DAligner->logAlign(v->id(), otherv->id());
 	}
-      
+
 	for (std::map<DiscreteTriplet, EdgeSE2*>::iterator it=candidateEdges.begin(); it!= candidateEdges.end(); it++)
 	  loopClosingEdges.insert(it->second);
       }
@@ -256,13 +283,7 @@ namespace srrg_mapper2d {
   }
 
   SE2 SimpleGraph::getSE2TransfFromAligner(){
-    //Eigen::Vector2d translation(_c2DAligner->T().translation().x(), _c2DAligner->T().translation().y());
-    //Eigen::Rotation2Dd rotation(0); 
-    //rotation.fromRotationMatrix(aligner->T().linear().block<2,2>(0,0));
     SE2 transf(_c2DAligner->T().cast<double>());
-    //  transf.setTranslation(translation);
-    //transf.setRotation(rotation);
-
     return transf;
   }
 
@@ -272,7 +293,7 @@ namespace srrg_mapper2d {
     Eigen::Matrix3d inf = _c2DAligner->alignInformationMatrix().cast<double>();
     EdgeSE2 *candidate_edge = createEdge(vfrom, vto, relative_transf, inf);
 
-    float dx = 0.1, dy = 0.1, dth = 0.1; //Results discretization
+    float dx = 0.2, dy = 0.2, dth = 0.3; //Results discretization
     addToPrunedMap(candidateEdges, candidate_edge, dx, dy, dth);
   }
 
@@ -400,7 +421,7 @@ namespace srrg_mapper2d {
   
     FloatVector ranges;
     IntVector indices;
-    projector.project(ranges, indices, transform, *c);
+    projector.project(ranges, indices, transform.inverse(), *c);
   
     //create g2o RobotLaser data from ranges
     LaserParameters lparams(0, num_ranges_projector, -fov_projector/2, originallaser->angleIncrement(), originallaser->maxRange(), 0.1, 0);
@@ -412,6 +433,7 @@ namespace srrg_mapper2d {
     Eigen::Isometry2f estimate = v->estimate().toIsometry().cast<float>()*transform;
     rlaser->setOdomPose(estimate.cast<double>());
     rlaser->setHostname("hostname");
+	rlaser->setTimestamp(originallaser->timestamp());
 
     //Trying to refine it using the original laser (solve problem scans traversing walls)
     std::vector<float> ranges_originallaser = originallaser->ranges();
@@ -461,15 +483,6 @@ namespace srrg_mapper2d {
 
 
   void SimpleGraph::checkClosures(){
-    // for (OptimizableGraph::VertexIDMap::iterator it=_candidate_closures.vertices().begin();
-    //      it!=_candidate_closures.vertices().end(); it++)
-    //   cout << "Vertex in closures: " << it->first << endl;
-    // for (OptimizableGraph::EdgeSet::iterator it= _candidate_closures.edgeSet().begin();
-    //      it!=_candidate_closures.edgeSet().end(); it++){
-    //   EdgeSE2* e = (EdgeSE2*) (*it);
-    //   cout << "Edge in closures from: " << e->vertices()[0]->id() << " to: " << e->vertices()[1]->id() << endl;
-    // }
-
     _vertices_to_merge.clear();
     LoopClosureChecker lcc;
     if (_candidate_closures.checkList(_loopClosureWindow)){

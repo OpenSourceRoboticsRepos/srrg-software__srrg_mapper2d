@@ -53,6 +53,30 @@ inline double vertexDistance(OptimizableGraph::Vertex* v1, OptimizableGraph::Ver
     return std::numeric_limits<double>::max();
 }
 
+inline double mahalanobisDistanceXY(VertexSE2* v1, VertexSE2* v2, Eigen::Matrix2d& Pxy, bool cropFOV = true){
+  SE2 delta = v1->estimate().inverse() * v2->estimate();	
+  
+  Eigen::Vector2d hxy (delta.translation().x(), delta.translation().y());
+  if (cropFOV){
+    double perceptionRange = 1.5;//6;
+    if (hxy.x()-perceptionRange>0) 
+      hxy.x() -= perceptionRange;
+    else if (hxy.x()+perceptionRange<0)
+      hxy.x() += perceptionRange;
+    else
+      hxy.x() = 0;
+  
+    if (hxy.y()-perceptionRange>0) 
+      hxy.y() -= perceptionRange;
+    else if (hxy.y()+perceptionRange<0)
+      hxy.y() += perceptionRange;
+    else
+      hxy.y() = 0;
+  }
+  
+  return hxy.transpose() * Pxy.inverse() * hxy;
+}
+
 struct MyCostFunction : public HyperDijkstra::CostFunction {
   virtual double operator() (HyperGraph::Edge* _e, HyperGraph::Vertex* _from, HyperGraph::Vertex* _to) {
     EdgeSE2* e=dynamic_cast<EdgeSE2*>(_e);
@@ -95,7 +119,6 @@ struct MyVSetCostFunction : public HyperDijkstra::CostFunction {
   OptimizableGraph::VertexSet _vset;
 };
 
-
 #define MAX_GRAPH_DIST_SM 2.0 //Max distance in the graph to find neighbors for a vertex 
 #define MIN_GRAPH_DIST_LC 5.0 //Min distance in the graph for a vertex to be considered for loop closing
 #define MAX_EUC_DIST_LC 10.0 //Max euclidean distance for a vertex to be considered for loop closing 
@@ -115,6 +138,9 @@ class VerticesFinder{
   //Returns the closest vertex in 'vset' from 'currentVertex'
   OptimizableGraph::Vertex* findClosestVertex(OptimizableGraph::VertexSet &vset, OptimizableGraph::Vertex* currentVertex);
   void checkCovariance(OptimizableGraph::VertexSet& vset, OptimizableGraph::Vertex* v);
+
+  //Looks for vertices inside the covariance of 'vertex' wrt 'vertexGauge'
+  void findVerticesInCovariance(OptimizableGraph::Vertex *vertexGauge, OptimizableGraph::Vertex *vertex,OptimizableGraph::VertexSet &vset);
 
   void findVerticesEuclideanDistance(OptimizableGraph::VertexSet& vset, OptimizableGraph::Vertex *currentVertex, double distance);
 

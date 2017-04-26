@@ -130,29 +130,48 @@ void VerticesFinder::checkCovariance(OptimizableGraph::VertexSet& vset, Optimiza
     
     Eigen::MatrixXd Pv = ce.getCovariance(vertex);
     Eigen::Matrix2d Pxy; Pxy << Pv(0,0), Pv(0,1), Pv(1,0), Pv(1,1);
-    SE2 delta = vertex->estimate().inverse() * vse2->estimate();	
-    Eigen::Vector2d hxy (delta.translation().x(), delta.translation().y());
-    double perceptionRange = 1.5;//6;
-    if (hxy.x()-perceptionRange>0) 
-      hxy.x() -= perceptionRange;
-    else if (hxy.x()+perceptionRange<0)
-      hxy.x() += perceptionRange;
-    else
-      hxy.x() = 0;
 
-    if (hxy.y()-perceptionRange>0) 
-      hxy.y() -= perceptionRange;
-    else if (hxy.y()+perceptionRange<0)
-      hxy.y() += perceptionRange;
-    else
-      hxy.y() = 0;
-    
-    double d2 = hxy.transpose() * Pxy.inverse() * hxy;
+    double d2 = mahalanobisDistanceXY(vertex, vse2, Pxy);
     if (d2 > 5.99)
       vset.erase(*it);
  
   }
 }
+
+void VerticesFinder::findVerticesInCovariance(OptimizableGraph::Vertex *vertexGauge, OptimizableGraph::Vertex *vertex, OptimizableGraph::VertexSet &vset){
+  
+  CovarianceEstimator ce((SparseOptimizer*)_graph);
+  OptimizableGraph::VertexSet tmpvset;
+  tmpvset.insert(vertex);
+  ce.setVertices(tmpvset);
+  ce.setGauge(vertexGauge);
+  ce.compute();
+
+  Eigen::MatrixXd Pv = ce.getCovariance(vertex);
+  Eigen::Matrix2d Pxy; Pxy << Pv(0,0), Pv(0,1), Pv(1,0), Pv(1,1);
+
+  double sigmax, sigmay;
+  sigmax = sqrt(Pxy(0,0));
+  sigmay = sqrt(Pxy(1,1));
+  
+  HyperDijkstra hd(_graph);
+  MyCostFunction mcf;
+  //Find initial set of vertices in a euclidean range of 3sigma from vertex
+  hd.shortestPaths(vertex, &mcf, 3*std::max(sigmax,sigmay));
+  tmpvset = hd.visited();
+
+  VertexSE2 *origin = dynamic_cast<VertexSE2*> (vertex);
+  double chi2Threshold = 4.61;
+  for (OptimizableGraph::VertexSet::iterator it = tmpvset.begin(); it != tmpvset.end(); it++){
+    VertexSE2 *candidate = (VertexSE2*) *it;
+    if (mahalanobisDistanceXY(origin, candidate, Pxy, false) <= chi2Threshold){
+      //vertex2 in Distance
+      std::cerr << "Vertex: " << candidate->id() << " in distance: " << mahalanobisDistanceXY(origin, candidate, Pxy, false) << std::endl;
+      vset.insert(candidate);
+    }
+  }
+}
+
 
 void VerticesFinder::findVerticesEuclideanDistance(OptimizableGraph::VertexSet& vset, OptimizableGraph::Vertex *currentVertex, double distance){
   for (OptimizableGraph::VertexIDMap::iterator it=_graph->vertices().begin(); it!=_graph->vertices().end(); ++it) {
