@@ -245,7 +245,9 @@ namespace srrg_mapper2d {
       //adding edges with neighbors
       connectNeighbors(current_vertex, vertices_for_new_edges);
 
-      //removing vertices from vsetToMerge
+      //removing vertices from vsetToMerge (except the one remaining: current_vertex)
+      OptimizableGraph::VertexSet::iterator itrm = vertices.find(current_vertex);
+      vertices.erase(itrm);
       removeVerticesFromVset(vertices);
       //removing merged vertices from graph except the reference vertex
       std::cerr << "Removing merged vertices from graph." << std::endl;
@@ -320,6 +322,10 @@ namespace srrg_mapper2d {
     for (size_t i = 0; i < _vsetToMerge.size(); i++){
       std::cerr << "TRIGGERING SET" << std::endl;
       OptimizableGraph::VertexSet vertices = _vsetToMerge[i];
+      for (OptimizableGraph::VertexSet::iterator it=vertices.begin(); it!=vertices.end(); it++){
+	std::cerr << " Vertex: " << (*it)->id();
+      }
+      std::cerr << std::endl;
       if (checkFreeVertices(vertices) && _ableToMerge[i]){
 	mergeVertices(vertices);
       }
