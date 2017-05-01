@@ -3,26 +3,24 @@ project(srrg_mapper2d)
 
 find_package(srrg_cmake_modules REQUIRED)
 set(CMAKE_MODULE_PATH ${srrg_cmake_modules_INCLUDE_DIRS})
+set(CMAKE_BUILD_TYPE Release)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} --std=gnu++11")
 
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
 ## is used, also find other catkin packages
 find_package(catkin REQUIRED COMPONENTS
-  g2o_catkin
   srrg_core
   srrg_scan_matcher
 )
 
-
-set(CMAKE_BUILD_TYPE Release)
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} --std=gnu++11")
-
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
-message(STATUS "g2o_catkin_INCLUDE_DIRS: " ${g2o_catkin_INCLUDE_DIRS})
-message(STATUS "g2o_catkin_LIBRARIES:    " ${g2o_catkin_LIBRARIES})
-include_directories(${g2o_catkin_INCLUDE_DIRS})
-
+# Find G2O
+find_package(G2O REQUIRED)
+message(STATUS "g2o_INCLUDE_DIR: " ${G2O_INCLUDE_DIR})
+message(STATUS "g2o_LIBRARIES:    " ${G2O_LIBRARIES})
+include_directories(${G2O_INCLUDE_DIR})
 
 # Find Eigen3
 find_package(Eigen3 REQUIRED)
@@ -121,12 +119,7 @@ include_directories(${CSPARSE_INCLUDE_DIR})
 catkin_package(
   INCLUDE_DIRS src
   LIBRARIES srrg_mapper2d_library
-  CATKIN_DEPENDS g2o_catkin srrg_core srrg_scan_matcher
-
-#  INCLUDE_DIRS include
-#  LIBRARIES srrg_mapper2d
-#  CATKIN_DEPENDS g2o_catkin srrg_core srrg_scan_matcher
-#  DEPENDS system_lib
+  CATKIN_DEPENDS srrg_core srrg_scan_matcher
 )
 
 ###########

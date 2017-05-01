@@ -8,6 +8,11 @@ add_library(srrg_mapper2d_library
 )
 target_link_libraries(srrg_mapper2d_library
   ${CSPARSE_LIBRARY}
-  ${g2o_catkin_LIBRARIES}
+  ${G2O_TYPES_DATA}
+  ${G2O_SOLVER_CSPARSE_EXTENSION}
+  ${G2O_SOLVER_CSPARSE}
+  ${G2O_CORE_LIBRARY}
+  ${G2O_STUFF_LIBRARY}
+  ${G2O_TYPES_SLAM2D}
   ${catkin_LIBRARIES}
 )
