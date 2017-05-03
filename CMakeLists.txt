@@ -18,9 +18,8 @@ find_package(catkin REQUIRED COMPONENTS
 # find_package(Boost REQUIRED COMPONENTS system)
 # Find G2O
 find_package(G2O REQUIRED)
-message(STATUS "g2o_INCLUDE_DIR: " ${G2O_INCLUDE_DIR})
-message(STATUS "g2o_LIBRARIES:    " ${G2O_LIBRARIES})
-include_directories(${G2O_INCLUDE_DIR})
+message(STATUS "g2o_INCLUDE_DIR: " ${SRRG_G2O_INCLUDE})
+include_directories(${SRRG_G2O_INCLUDE})
 
 # Find Eigen3
 find_package(Eigen3 REQUIRED)
