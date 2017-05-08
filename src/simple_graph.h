@@ -24,40 +24,40 @@
 
 namespace srrg_mapper2d{
 
-  using namespace g2o;
-  using namespace std;
-  using namespace Eigen;
-  using namespace srrg_core;
-  using namespace srrg_scan_matcher;
+using namespace g2o;
+using namespace std;
+using namespace Eigen;
+using namespace srrg_core;
+using namespace srrg_scan_matcher;
 
-  typedef std::map<VertexSE2*, Cloud2DWithPose*> VertexSE2Cloud2DMap;
-  typedef BlockSolver< BlockSolverTraits<-1, -1> >  SlamBlockSolver;
-  typedef LinearSolverCSparse<SlamBlockSolver::PoseMatrixType> SlamLinearSolver;
+typedef std::map<VertexSE2*, Cloud2DWithPose*> VertexSE2Cloud2DMap;
+typedef BlockSolver< BlockSolverTraits<-1, -1> >  SlamBlockSolver;
+typedef LinearSolverCSparse<SlamBlockSolver::PoseMatrixType> SlamLinearSolver;
 
-  /////////////////
-  //Helper struct
-  struct DiscreteTriplet {
+/////////////////
+//Helper struct
+struct DiscreteTriplet {
     DiscreteTriplet(Eigen::Vector3f& tr, float dx, float dy, float dth) {
-      ix=(int)(tr.x()/dx);
-      iy=(int)(tr.y()/dy);
-      ith = (int)(tr.z()/dth);
+        ix=(int)(tr.x()/dx);
+        iy=(int)(tr.y()/dy);
+        ith = (int)(tr.z()/dth);
     }
 
     bool operator < (const DiscreteTriplet& dt) const {
-      if (ix<dt.ix )
-	return true;
-      if (ix == dt.ix && iy<dt.iy) 
-	return true;
-      if (ix == dt.ix && iy == dt.iy && ith < dt.ith)
-	return true;
-      return false;
+        if (ix<dt.ix )
+            return true;
+        if (ix == dt.ix && iy<dt.iy)
+            return true;
+        if (ix == dt.ix && iy == dt.iy && ith < dt.ith)
+            return true;
+        return false;
     }
     float ix, iy, ith;
-  };
-  /////////////////
+};
+/////////////////
 
-  class SimpleGraph{
-  public:
+class SimpleGraph{
+public:
     EIGEN_MAKE_ALIGNED_OPERATOR_NEW
     SimpleGraph();
     void addVertex(Eigen::Vector3f& pose, Cloud2DWithPose* cloud);
@@ -116,6 +116,7 @@ namespace srrg_mapper2d{
     inline std::set<OptimizableGraph::VertexSet>& verticesToMerge(){return _vertices_to_merge;}
 
     void exportTrajectory(const char *filename);
+    void exportStampedTrajectory(const char *filename);
     void exportTrajectoryOriginalLaser(const char *filename);
 
     void loadGraph(const char *filename);
@@ -123,7 +124,7 @@ namespace srrg_mapper2d{
     inline void setNumRanges(int num_ranges_){_num_ranges = num_ranges_;}
     inline void setFov(float fov_){_fov = fov_;}
 
-  protected:
+protected:
     SparseOptimizer* _graph;
     Cloud2DAligner *_c2DAligner;
     Projector2D* _projector;
@@ -144,6 +145,6 @@ namespace srrg_mapper2d{
     float delta_closure_translation_cropping_threshold;
 
     std::set<OptimizableGraph::VertexSet> _vertices_to_merge;
-  };
+};
 
 }
