@@ -139,11 +139,11 @@ void SimpleGraph::matchVertex(VertexSE2* v){
         cerr << vset.size() <<  " candidate vertices to match" << endl;
 
     OptimizableGraph::EdgeSet loopClosingEdges;
-    // for (std::set<OptimizableGraph::VertexSet>::iterator it = setOfVSet.begin(); it != setOfVSet.end(); it++) {
-    //   OptimizableGraph::VertexSet myvset = *it;
-    //   VertexSE2* otherv = dynamic_cast<VertexSE2*> (vf.findClosestVertex(myvset, v));
-    for (OptimizableGraph::VertexSet::iterator it = vset.begin(); it != vset.end(); it++) {
-        VertexSE2* otherv = dynamic_cast<VertexSE2*> (*it);
+    for (std::set<OptimizableGraph::VertexSet>::iterator it = setOfVSet.begin(); it != setOfVSet.end(); it++) {
+      OptimizableGraph::VertexSet myvset = *it;
+      VertexSE2* otherv = dynamic_cast<VertexSE2*> (vf.findClosestVertex(myvset, v));
+      //for (OptimizableGraph::VertexSet::iterator it = vset.begin(); it != vset.end(); it++) {
+      //VertexSE2* otherv = dynamic_cast<VertexSE2*> (*it);
 
         cerr << ">>>>>>>>>>Trying match with vertex " << otherv->id() << endl;
         Cloud2DWithPose* otherc= vertexCloud(otherv);
