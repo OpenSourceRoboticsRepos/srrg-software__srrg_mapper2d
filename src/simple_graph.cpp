@@ -421,7 +421,7 @@ RobotLaser* SimpleGraph::computeScanFromCloudWaypoint(VertexSE2* v, const Eigen:
 
     FloatVector ranges;
     IntVector indices;
-    projector.project(ranges, indices, transform.inverse(), *c);
+    projector.project(ranges, indices, transform, *c);
 
     //create g2o RobotLaser data from ranges
     LaserParameters lparams(0, num_ranges_projector, -fov_projector/2, originallaser->angleIncrement(), originallaser->maxRange(), 0.1, 0);
