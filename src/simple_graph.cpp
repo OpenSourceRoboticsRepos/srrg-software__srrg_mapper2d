@@ -21,9 +21,9 @@ SimpleGraph::SimpleGraph(){
     //Init graph
     SlamLinearSolver* linearSolver = new SlamLinearSolver();
     linearSolver->setBlockOrdering(false);
-    SlamBlockSolver* blockSolver = new SlamBlockSolver(linearSolver);
+    SlamBlockSolver* blockSolver = new SlamBlockSolver(std::unique_ptr<SlamLinearSolver>(linearSolver));
     //OptimizationAlgorithmGaussNewton* solver = new OptimizationAlgorithmGaussNewton(blockSolver);
-    OptimizationAlgorithmLevenberg* solver = new OptimizationAlgorithmLevenberg(blockSolver);
+    OptimizationAlgorithmLevenberg* solver = new OptimizationAlgorithmLevenberg(std::unique_ptr<SlamBlockSolver>(blockSolver));
     _graph->setAlgorithm(solver);
     _graph->setVerbose(false);
 
