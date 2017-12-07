@@ -21,6 +21,14 @@ find_package(G2O REQUIRED)
 message(STATUS "g2o_INCLUDE_DIR: " ${SRRG_G2O_INCLUDE})
 include_directories(${SRRG_G2O_INCLUDE})
 
+
+# Find OpenCV
+find_package(OpenCV REQUIRED)
+message(STATUS "${PROJECT_NAME}: OpenCV version ${OpenCV_VERSION}")
+include_directories(${OpenCV_INCLUDE_DIRS})
+message(STATUS "OpenCV_INCLUDE_DIRS: ${OpenCV_INCLUDE_DIRS}")
+
+
 # Find Eigen3
 find_package(Eigen3 REQUIRED)
 include_directories(${EIGEN3_INCLUDE_DIR})
