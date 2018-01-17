@@ -5,9 +5,6 @@ namespace srrg_mapper2d {
   GraphMerger::GraphMerger(SimpleGraph* sgraph){
     _sgraph = sgraph;
     _vertex_merging_distance = 1;
-    _merging_distance = 1;
-    _voxelize_resolution = 0;
-    _projective_merge = false;
 
     //create projector of 2*M_PI 
     float fov = 2*M_PI; 
@@ -16,102 +13,21 @@ namespace srrg_mapper2d {
     _projector->setFov(fov);
     _projector->setNumRanges(num_ranges);
 
-    _merger = new Merger2D(_projector);
-
+    //Init Cloud Merger
+    _c2DMerger = new Cloud2DWithTrajectoryMerger;
+    
     //Init Cloud Aligner
     _c2DAligner=new Cloud2DAligner(_projector);
     _c2DAligner->useNNCorrespondenceFinder();
 
-    _inliersDistance = 0.05;
-    _minInliersRatio = 0.8;
-    _minNumCorrespondences = 100;
+    _inliers_distance = 0.05;
+    _min_inliers_ratio = 0.8;
+    _min_num_correspondences = 100;
 
-    _c2DAligner->setInliersDistance(_inliersDistance);
-    _c2DAligner->setMinInliersRatio(_minInliersRatio);
-    _c2DAligner->setMinNumCorrespondences(_minNumCorrespondences);
+    _c2DAligner->setInliersDistance(_inliers_distance);
+    _c2DAligner->setMinInliersRatio(_min_inliers_ratio);
+    _c2DAligner->setMinNumCorrespondences(_min_num_correspondences);
   }
-
-
-  void GraphMerger::mergeClouds(Cloud2DWithTrajectory* cloud_origin, Cloud2DWithTrajectory* cloud_current, Eigen::Isometry2f& transform, Cloud2DWithTrajectory* cloud_merged){
-    //merge the current into the origin
-    
-    std::cerr << "Cloud ref: " << cloud_origin << "Cloud cur: " << cloud_current << std::endl;
-    std::cerr << "Cloud ref pose: " << t2v(cloud_origin->pose()).transpose() << std::endl;
-    std::cerr << "Cloud cur pose: " << t2v(cloud_current->pose()).transpose() << std::endl;
-    std::cerr << "Transform: " << t2v(transform).transpose() << std::endl;
-
-    *cloud_merged = *cloud_origin;
-    Cloud2DWithTrajectory* cloud_to_merge = new Cloud2DWithTrajectory;
-    *cloud_to_merge = *cloud_current;
-
-    //align origin to current for merging
-    _c2DAligner->setReference(cloud_merged);
-    _c2DAligner->setCurrent(cloud_to_merge);
-    _c2DAligner->compute(transform);
-
-    bool success_a = _c2DAligner->validate();
-    if (success_a){
-      //apply the result of the alignment
-      Eigen::Isometry2f result_a = _c2DAligner->T();
-      cloud_to_merge->transformInPlace(result_a);
-      transform = result_a;
-    }else {
-      cloud_to_merge->transformInPlace(transform);
-    }
-
-    size_t wp_count = cloud_merged->trajectory().size(); //only merge using wpoints from current
-    cloud_merged->addTrajectory(cloud_to_merge);
-    for (size_t wp = wp_count; wp < cloud_merged->trajectory().size(); wp++){
-      Eigen::Isometry2f wp_transf = cloud_merged->waypoint(wp);
-      std::cerr << "Wp transf: " << t2v(wp_transf).transpose() << std::endl;
-
-      FloatVector ranges;
-      IntVector indices;
-      _projector->project(ranges, indices, wp_transf.inverse(), *cloud_to_merge);
-      Cloud2DWithTrajectory* cloudwp = new Cloud2DWithTrajectory;
-      for (size_t i=0; i<indices.size(); i++){
-	int idx=indices[i];
-	if (idx>-1)
-	  cloudwp->push_back(cloud_to_merge->at(idx));
-      }
-      cloudwp->setPose(cloud_merged->pose());
-    
-      //Transform clouds to the waypoint's point of view to do the alignment
-      Cloud2DWithTrajectory* aux = new Cloud2DWithTrajectory;
-      cloud_merged->transform(*aux, wp_transf.inverse());
-      aux->setPose(cloud_merged->pose());
-      cloudwp->transformInPlace(wp_transf.inverse());
-    
-      _c2DAligner->setReference(aux);
-      _c2DAligner->setCurrent(cloudwp);
-      _c2DAligner->compute();
-      bool success = _c2DAligner->validate();
-      if (success){
-	//apply the result of the alignment
-	Eigen::Isometry2f result = _c2DAligner->T();
-	std::cerr << ">>> Aligning waypoint... result: " << t2v(result).transpose() << std::endl;
-	cloudwp->transformInPlace(result);
-      }else {
-	std::cerr << ">>> failed in aligning waypoint... using initial alignment directly" << std::endl;
-      }
-
-      //Transform cloud back to their origin
-      cloudwp->transformInPlace(wp_transf);
-
-      _merger->setMergingDistance(_merging_distance);
-      _merger->compute(*cloud_merged, *cloudwp, wp_transf.inverse());
-    
-      delete cloudwp;
-    }
-
-  
-    if (_voxelize_resolution>0) {
-      CloudProcessor::voxelize(*cloud_merged,_voxelize_resolution);
-    }
-
-    std::cerr << "Cloud merged: " << cloud_merged << std::endl;
-  }
-
 
   void GraphMerger::mergeVertices(OptimizableGraph::VertexSet vertices){
     std::cerr << "Merging vertices: ";
@@ -163,7 +79,11 @@ namespace srrg_mapper2d {
 	cloud_current->save(os2);
 
 	std::cerr << "Merging with initial transf: " << t2v(relative_transf).transpose() << std::endl;
-	mergeClouds(cloud_origin, cloud_current, relative_transf, cloud_merged);
+	_c2DMerger->setReference(cloud_origin);	  
+	_c2DMerger->setCurrent(cloud_current);
+	_c2DMerger->compute(relative_transf);
+	cloud_merged = _c2DMerger->cloudMerged();
+	relative_transf = _c2DMerger->transform();
 	std::cerr << "Transf after merging: " << t2v(relative_transf).transpose() << std::endl;
 	Cloud2DWithTrajectory* c = (Cloud2DWithTrajectory*) _sgraph->vertexCloud(reference_vertex);
 	delete c;
