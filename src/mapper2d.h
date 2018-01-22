@@ -1,0 +1,99 @@
+
+
+//srrg includes
+#include "srrg_messages/laser_message.h"
+
+#include "laser_message_tracker.h"
+#include "cloud2d_trajectory.h"
+#include "simple_graph.h"
+#include "graph_merger.h"
+
+#include <chrono>
+
+namespace srrg_mapper2d {
+
+  struct CovarianceAccumulator {
+  
+    CovarianceAccumulator(){
+      init();
+    }
+  
+    void init(){
+      _T.setIdentity();
+      _P.setZero(); //Zero uncertainty
+    }
+
+    const Eigen::Isometry2f& T() const {return _T;} 
+    const Eigen::Matrix3f& P() const {return _P;}
+    void Oplus(Eigen::Isometry2f nT, Eigen::Matrix3f nP){
+      Eigen::Vector3f tab=t2v(_T);
+      Eigen::Vector3f tbc=t2v(nT);
+
+      float sinab = sin(tab.z());
+      float cosab = cos(tab.z());
+
+      Eigen::Matrix3f J1Oplus;
+      J1Oplus.setIdentity();
+      J1Oplus(0, 2) = -tbc.x()*sinab-tbc.y()*cosab;
+      J1Oplus(1, 2) = tbc.x()*cosab-tbc.y()*sinab;
+
+      Eigen::Matrix3f J2Oplus;
+      J2Oplus.setIdentity();
+      J2Oplus(0, 0) = cosab;
+      J2Oplus(0, 1) = -sinab;
+      J2Oplus(1, 0) = sinab;
+      J2Oplus(1, 1) = cosab;
+
+      _T = _T * nT;
+      _P = J1Oplus * _P * J1Oplus.transpose() + J2Oplus * nP * J2Oplus.transpose(); //tab & tbc independent
+    }
+  
+  protected:
+    Eigen::Isometry2f _T; //Transformation
+    Eigen::Matrix3f   _P; //Covariance
+  };
+
+
+  class Mapper2D {
+  public:
+
+    Mapper2D(LaserMessageTracker* tracker, SimpleGraph* graph_map);
+
+    inline void setVertexTranslationThreshold(double vertex_translation_threshold) {_vertex_translation_threshold = vertex_translation_threshold;}
+    inline void setVertexRotationThreshold(double vertex_rotation_threshold) {_vertex_rotation_threshold = vertex_rotation_threshold;}
+
+    
+    inline void setFinishedMapping(bool finished) {_finished_mapping = finished;}
+    inline void setUseMerger(bool use_merger) {_use_merger = use_merger;}
+    inline void setVerbose(bool verbose) {_verbose = verbose;}
+    inline GraphMerger graphMerger(){return _gmerger;}
+
+    
+    void compute(LaserMessage* las);
+    void saveData();
+      
+  protected:
+
+    LaserMessageTracker* _tracker;
+    SimpleGraph* _graph_map;
+
+    Eigen::Isometry2f _previous_vertex_t;
+    Eigen::Isometry2f _previous_global_t;
+
+    CovarianceAccumulator _ca;
+
+    bool _track_new_cloud;
+    bool _first_vertex;
+    bool _finished_mapping;
+    bool _use_merger;
+    bool _verbose;
+    
+    Cloud2DWithTrajectory* _current_cloud_trajectory;
+    GraphMerger _gmerger;
+
+    double _vertex_translation_threshold;
+    double _vertex_rotation_threshold;
+
+  };
+
+}

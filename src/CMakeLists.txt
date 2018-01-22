@@ -5,6 +5,7 @@ add_library(srrg_mapper2d_library
   closure_buffer.cpp
   closure_checker.cpp
   graph_merger.cpp
+  mapper2d.cpp
 )
 target_link_libraries(srrg_mapper2d_library
   ${CSPARSE_LIBRARY}

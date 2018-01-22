@@ -1,0 +1,170 @@
+#include "mapper2d.h"
+
+namespace srrg_mapper2d {
+
+  Mapper2D::Mapper2D(LaserMessageTracker* tracker, SimpleGraph* graph_map): _gmerger(0) {
+    _tracker = tracker;
+    _graph_map = graph_map;
+
+    _previous_vertex_t = Eigen::Isometry2f::Identity();
+    _previous_global_t = Eigen::Isometry2f::Identity();
+
+    _ca.init();
+
+    _track_new_cloud = true;
+    _current_cloud_trajectory = NULL;
+
+    _first_vertex = true;
+    _finished_mapping = false;
+  }
+
+
+
+  void Mapper2D::compute(LaserMessage* las){
+    if (!las)
+      return;
+
+    if (_tracker == NULL) {
+      std::cerr << "Need to initialize the tracker" << std::endl;
+      return;
+    }
+
+    if (_graph_map == NULL) {
+      std::cerr << "Need to initialize the graph" << std::endl;
+      return;
+    }
+
+    //Add laser message to tracker
+    _tracker->compute(las);
+
+    //Check displacement transform and covariance
+    Eigen::Isometry2f global_t = _tracker->globalT();
+    Eigen::Isometry2f relative_tracker_t = _previous_global_t.inverse() * global_t;
+    Eigen::Matrix3f cov = _tracker->solver()->informationMatrix().inverse();
+    _ca.Oplus(relative_tracker_t, cov);
+    _previous_global_t = global_t;
+
+    //Managing cloud with trajectory waypoints
+    if (_track_new_cloud){
+      _current_cloud_trajectory = new Cloud2DWithTrajectory;
+      _current_cloud_trajectory->setPose(global_t);
+      LaserMessage* las2 = new LaserMessage;
+      *las2 = *las;
+      _current_cloud_trajectory->pushWaypoint(las2); //stores original laserscan (debugging)
+      _track_new_cloud = false;
+    } else {
+      Eigen::Isometry2f last_pushed_pose = _current_cloud_trajectory->lastPushedPose();
+      Eigen::Isometry2f delta_pushed = last_pushed_pose.inverse() * global_t;
+      
+      float waypoint_translation_threshold = 0.1;
+      if (delta_pushed.translation().norm() > waypoint_translation_threshold) {
+	_current_cloud_trajectory->setPose(global_t);
+	LaserMessage* las2 = new LaserMessage;
+	*las2 = *las;
+	_current_cloud_trajectory->pushWaypoint(las2);
+      } 
+    }
+
+    Tracker2D::Status status = _tracker->status();
+    Eigen::Isometry2f delta_t = _previous_vertex_t.inverse() * global_t;
+    Eigen::Vector3f delta_tv = t2v(delta_t);
+    //Check if we add a new vertex into the graph
+    if (delta_t.translation().norm() > _vertex_translation_threshold || 
+	fabs(delta_tv.z()) > _vertex_rotation_threshold || 
+	_first_vertex ||
+	_finished_mapping ||
+	status!=Tracker2D::OK){
+    
+      _first_vertex = false;
+
+      if (_finished_mapping)
+	//Last vertex of the graph handled
+	setFinishedMapping(false);
+
+      //Preparing cloud final data
+      _current_cloud_trajectory->add(*_tracker->reference());
+      _current_cloud_trajectory->setPose(global_t);
+      LaserMessage* las2 = new LaserMessage;
+      *las2 = *las;
+      _current_cloud_trajectory->pushWaypoint(las2);
+
+      //Place new vertex in the graph
+      bool isFirstVertex = _graph_map->isFirstVertex();
+      VertexSE2* previousVertex = _graph_map->currentVertex();
+      Vector3f pose = t2v(global_t);
+      _graph_map->addVertex(pose, _current_cloud_trajectory);
+      std::cerr << "Adding vertex: " << _graph_map->currentVertex()->id() << " Pose: " << t2v(global_t).transpose() << endl;
+
+      _graph_map->addEllipseData(_graph_map->currentVertex());
+
+      //Adding edge connecting previous vertex
+      if (!isFirstVertex){
+	if (status == Tracker2D::OK){
+	  //Get edge covariance from accumulator
+	  Eigen::Matrix3d inf = _ca.P().inverse().cast<double>();
+	  SE2 relative_transf(delta_t.cast<double>());
+	  _graph_map->addEdge(previousVertex, _graph_map->currentVertex(), relative_transf, inf);
+	}else{
+	  //Adding vertex was due to some error, we prepare a more weak edge
+	  Eigen::Matrix3d inf = 500*Eigen::Matrix3d::Identity();
+	  SE2 relative_transf(delta_t.cast<double>());
+	  _graph_map->addEdge(previousVertex, _graph_map->currentVertex(), relative_transf, inf);
+	}
+      }
+
+      //Trying to get some closures
+      std::chrono::steady_clock::time_point time_matching_start = std::chrono::steady_clock::now();
+      _graph_map->matchVertex(_graph_map->currentVertex());
+      std::chrono::steady_clock::time_point time_matching_end = std::chrono::steady_clock::now();
+      if (_verbose){
+	std::cerr << "Matching Vertex took: "
+		  << std::chrono::duration_cast<std::chrono::milliseconds>(time_matching_end - time_matching_start).count() << " ms" << std::endl;
+      }
+
+      //Optimizing
+      std::chrono::steady_clock::time_point time_optimization_start = std::chrono::steady_clock::now();
+      _graph_map->optimize(10);
+      std::chrono::steady_clock::time_point time_optimization_end = std::chrono::steady_clock::now();
+      if (_verbose){
+	std::cerr << "Optimizing Graph took: "
+		  << std::chrono::duration_cast<std::chrono::milliseconds>(time_optimization_end - time_optimization_start).count() << " ms" << std::endl;
+      }
+
+      //Merging clouds
+      if (_use_merger){
+	std::cerr << std::endl << "MERGER" << std::endl;
+	_gmerger.setGraphMap(_graph_map);
+
+	if (_graph_map->verticesToMerge().size()){
+	  for (std::set<OptimizableGraph::VertexSet>::iterator itvset = _graph_map->verticesToMerge().begin(); itvset != _graph_map->verticesToMerge().end(); itvset++){
+	    OptimizableGraph::VertexSet vset = *itvset;
+	    _gmerger.addVerticesToMerge(vset);
+	  }
+	}
+	_gmerger.triggerMerge();
+	_graph_map->optimize(10);
+      }
+
+      _graph_map->updateEllipseData();
+      
+      _previous_vertex_t = global_t;
+      _track_new_cloud = true;
+      _ca.init();
+    }
+  }
+
+  void Mapper2D::saveData(){
+    std::chrono::steady_clock::time_point time_save_start = std::chrono::steady_clock::now();
+    _graph_map->saveClouds();
+    std::chrono::steady_clock::time_point time_save_end = std::chrono::steady_clock::now();
+    if (_verbose){
+      std::cerr << "Saving clouds took: "
+		<< std::chrono::duration_cast<std::chrono::milliseconds>(time_save_end - time_save_start).count() << " ms" << std::endl;
+    }
+  }
+
+
+
+
+
+}
