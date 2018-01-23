@@ -124,6 +124,8 @@ public:
     inline void setNumRanges(int num_ranges_){_num_ranges = num_ranges_;}
     inline void setFov(float fov_){_fov = fov_;}
 
+    void clear();
+    
 protected:
     SparseOptimizer* _graph;
     Cloud2DAligner *_c2DAligner;

@@ -1,4 +1,4 @@
-
+#pragma once
 
 //srrg includes
 #include "srrg_messages/laser_message.h"
@@ -67,10 +67,12 @@ namespace srrg_mapper2d {
     inline void setUseMerger(bool use_merger) {_use_merger = use_merger;}
     inline void setVerbose(bool verbose) {_verbose = verbose;}
     inline GraphMerger graphMerger(){return _gmerger;}
-
+    inline LaserMessageTracker* tracker() {return _tracker;}
+    inline SimpleGraph* graphMap() {return _graph_map;}
     
     void compute(LaserMessage* las);
     void saveData();
+    void clear();
       
   protected:
 

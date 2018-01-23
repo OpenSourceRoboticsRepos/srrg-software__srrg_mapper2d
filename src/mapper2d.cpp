@@ -110,40 +110,45 @@ namespace srrg_mapper2d {
 	  SE2 relative_transf(delta_t.cast<double>());
 	  _graph_map->addEdge(previousVertex, _graph_map->currentVertex(), relative_transf, inf);
 	}
-      }
 
-      //Trying to get some closures
-      std::chrono::steady_clock::time_point time_matching_start = std::chrono::steady_clock::now();
-      _graph_map->matchVertex(_graph_map->currentVertex());
-      std::chrono::steady_clock::time_point time_matching_end = std::chrono::steady_clock::now();
-      if (_verbose){
-	std::cerr << "Matching Vertex took: "
-		  << std::chrono::duration_cast<std::chrono::milliseconds>(time_matching_end - time_matching_start).count() << " ms" << std::endl;
-      }
-
-      //Optimizing
-      std::chrono::steady_clock::time_point time_optimization_start = std::chrono::steady_clock::now();
-      _graph_map->optimize(10);
-      std::chrono::steady_clock::time_point time_optimization_end = std::chrono::steady_clock::now();
-      if (_verbose){
-	std::cerr << "Optimizing Graph took: "
-		  << std::chrono::duration_cast<std::chrono::milliseconds>(time_optimization_end - time_optimization_start).count() << " ms" << std::endl;
-      }
-
-      //Merging clouds
-      if (_use_merger){
-	std::cerr << std::endl << "MERGER" << std::endl;
-	_gmerger.setGraphMap(_graph_map);
-
-	if (_graph_map->verticesToMerge().size()){
-	  for (std::set<OptimizableGraph::VertexSet>::iterator itvset = _graph_map->verticesToMerge().begin(); itvset != _graph_map->verticesToMerge().end(); itvset++){
-	    OptimizableGraph::VertexSet vset = *itvset;
-	    _gmerger.addVerticesToMerge(vset);
-	  }
+	//Trying to get some closures
+	std::chrono::steady_clock::time_point time_matching_start = std::chrono::steady_clock::now();
+	_graph_map->matchVertex(_graph_map->currentVertex());
+	std::chrono::steady_clock::time_point time_matching_end = std::chrono::steady_clock::now();
+	if (_verbose){
+	  std::cerr << "Matching Vertex took: "
+		    << std::chrono::duration_cast<std::chrono::milliseconds>(time_matching_end - time_matching_start).count() << " ms" << std::endl;
 	}
-	_gmerger.triggerMerge();
+
+	//Optimizing
+	std::chrono::steady_clock::time_point time_optimization_start = std::chrono::steady_clock::now();
 	_graph_map->optimize(10);
+	std::chrono::steady_clock::time_point time_optimization_end = std::chrono::steady_clock::now();
+	if (_verbose){
+	  std::cerr << "Optimizing Graph took: "
+		    << std::chrono::duration_cast<std::chrono::milliseconds>(time_optimization_end - time_optimization_start).count() << " ms" << std::endl;
+	}
+
+	//Merging clouds
+	if (_use_merger){
+	  std::cerr << std::endl << "MERGER" << std::endl;
+	  _gmerger.setGraphMap(_graph_map);
+
+	  if (_graph_map->verticesToMerge().size()){
+	    for (std::set<OptimizableGraph::VertexSet>::iterator itvset = _graph_map->verticesToMerge().begin(); itvset != _graph_map->verticesToMerge().end(); itvset++){
+	      OptimizableGraph::VertexSet vset = *itvset;
+	      _gmerger.addVerticesToMerge(vset);
+	    }
+	  }
+	  _gmerger.triggerMerge();
+	  _graph_map->optimize(10);
+	}
+
+
+
+	
       }
+
 
       _graph_map->updateEllipseData();
       
@@ -163,7 +168,23 @@ namespace srrg_mapper2d {
     }
   }
 
+  void Mapper2D::clear(){
+    tracker()->clear();
+    graphMap()->clear();
 
+    _previous_vertex_t = Eigen::Isometry2f::Identity();
+    _previous_global_t = Eigen::Isometry2f::Identity();
+
+    _ca.init();
+
+    _track_new_cloud = true;
+    
+    _current_cloud_trajectory = NULL;
+
+    _first_vertex = true;
+    _finished_mapping = false;
+    
+  }
 
 
 
