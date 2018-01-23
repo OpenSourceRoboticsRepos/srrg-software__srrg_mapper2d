@@ -118,3 +118,10 @@ bool ClosureBuffer::checkList(int windowSize){
   }
   return false;  
 }
+
+void ClosureBuffer::clear(){
+  _vertexList.clear();
+  _eset.clear();
+  _vmap.clear();
+  
+}

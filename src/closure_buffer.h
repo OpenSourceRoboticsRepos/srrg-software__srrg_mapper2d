@@ -77,11 +77,12 @@ struct ClosureBuffer {
   void updateList(int windowSize);
   bool checkList(int windowSize);
 
+  void clear();
+  
 protected:
   std::list<VertexTime> _vertexList;
   OptimizableGraph::EdgeSet _eset;
   OptimizableGraph::VertexIDMap _vmap;
-  //int _robotId;
 };
 
 #endif
