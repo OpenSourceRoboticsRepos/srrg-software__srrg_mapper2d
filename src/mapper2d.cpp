@@ -15,7 +15,6 @@ namespace srrg_mapper2d {
     _current_cloud_trajectory = NULL;
 
     _first_vertex = true;
-    _finished_mapping = false;
   }
 
 
@@ -35,7 +34,8 @@ namespace srrg_mapper2d {
     }
 
     //Add laser message to tracker
-    _tracker->compute(las);
+    if (!_tracker->compute(las))
+      return;
 
     //Check displacement transform and covariance
     Eigen::Isometry2f global_t = _tracker->globalT();
@@ -72,14 +72,9 @@ namespace srrg_mapper2d {
     if (delta_t.translation().norm() > _vertex_translation_threshold || 
 	fabs(delta_tv.z()) > _vertex_rotation_threshold || 
 	_first_vertex ||
-	_finished_mapping ||
 	status!=Tracker2D::OK){
     
       _first_vertex = false;
-
-      if (_finished_mapping)
-	//Last vertex of the graph handled
-	setFinishedMapping(false);
 
       //Preparing cloud final data
       _current_cloud_trajectory->add(*_tracker->reference());
@@ -144,11 +139,7 @@ namespace srrg_mapper2d {
 	  _graph_map->optimize(10);
 	}
 
-
-
-	
       }
-
 
       _graph_map->updateEllipseData();
       
@@ -158,6 +149,88 @@ namespace srrg_mapper2d {
     }
   }
 
+  void Mapper2D::finishMapping(){
+
+    //Check last tracker info
+    Eigen::Isometry2f global_t = _tracker->globalT();
+    Eigen::Isometry2f relative_tracker_t = _previous_global_t.inverse() * global_t;
+    Eigen::Matrix3f cov = _tracker->solver()->informationMatrix().inverse();
+    _ca.Oplus(relative_tracker_t, cov);
+    _previous_global_t = global_t;
+
+
+    //Preparing cloud final data
+    _current_cloud_trajectory->add(*_tracker->reference());
+    _current_cloud_trajectory->setPose(global_t);
+    /*LaserMessage* las2 = new LaserMessage;
+    *las2 = *las;
+    _current_cloud_trajectory->pushWaypoint(las2);*/
+
+
+    //Place new vertex in the graph
+    bool isFirstVertex = _graph_map->isFirstVertex();
+    VertexSE2* previousVertex = _graph_map->currentVertex();
+    Vector3f pose = t2v(global_t);
+    _graph_map->addVertex(pose, _current_cloud_trajectory);
+    std::cerr << "Adding vertex: " << _graph_map->currentVertex()->id() << " Pose: " << t2v(global_t).transpose() << endl;
+    
+    _graph_map->addEllipseData(_graph_map->currentVertex());
+
+    if (isFirstVertex)
+      return;
+
+    //Get edge covariance from accumulator
+    Eigen::Matrix3d inf = _ca.P().inverse().cast<double>();
+    Eigen::Isometry2f delta_t = _previous_vertex_t.inverse() * global_t;
+    SE2 relative_transf(delta_t.cast<double>());
+    _graph_map->addEdge(previousVertex, _graph_map->currentVertex(), relative_transf, inf);
+
+    //Trying to get some closures
+    std::chrono::steady_clock::time_point time_matching_start = std::chrono::steady_clock::now();
+    _graph_map->matchVertex(_graph_map->currentVertex());
+    std::chrono::steady_clock::time_point time_matching_end = std::chrono::steady_clock::now();
+    if (_verbose){
+      std::cerr << "Matching Vertex took: "
+		<< std::chrono::duration_cast<std::chrono::milliseconds>(time_matching_end - time_matching_start).count() << " ms" << std::endl;
+    }
+    
+    //Forcing verifying closures by changing closure window 
+    std::cerr << "Last closures checking..." << std::endl;
+    _graph_map->setLoopClosureWindow(1);
+    _graph_map->checkClosures();
+
+    //Optimizing
+    std::chrono::steady_clock::time_point time_optimization_start = std::chrono::steady_clock::now();
+    _graph_map->optimize(10);
+    std::chrono::steady_clock::time_point time_optimization_end = std::chrono::steady_clock::now();
+    if (_verbose){
+      std::cerr << "Optimizing Graph took: "
+		<< std::chrono::duration_cast<std::chrono::milliseconds>(time_optimization_end - time_optimization_start).count() << " ms" << std::endl;
+    }
+    
+    //Merging clouds
+    std::cerr << "Last merging..." << _graph_map->verticesToMerge().size() << std::endl;
+    
+    if (_use_merger){
+      std::cerr << std::endl << "MERGER" << std::endl;
+      _gmerger.setGraphMap(_graph_map);
+
+      if (_graph_map->verticesToMerge().size()){
+	for (std::set<OptimizableGraph::VertexSet>::iterator itvset = _graph_map->verticesToMerge().begin(); itvset != _graph_map->verticesToMerge().end(); itvset++){
+	  OptimizableGraph::VertexSet vset = *itvset;
+	  _gmerger.addVerticesToMerge(vset);
+	}
+      }
+      _graph_map->closureBuffer().clear();
+      _gmerger.triggerMerge();
+      _graph_map->optimize(10);
+    }
+
+    _graph_map->updateEllipseData();
+
+  }
+
+  
   void Mapper2D::saveData(){
     std::chrono::steady_clock::time_point time_save_start = std::chrono::steady_clock::now();
     _graph_map->saveClouds();
@@ -182,8 +255,6 @@ namespace srrg_mapper2d {
     _current_cloud_trajectory = NULL;
 
     _first_vertex = true;
-    _finished_mapping = false;
-    
   }
 
 

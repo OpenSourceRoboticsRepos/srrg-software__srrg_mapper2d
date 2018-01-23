@@ -62,8 +62,6 @@ namespace srrg_mapper2d {
     inline void setVertexTranslationThreshold(double vertex_translation_threshold) {_vertex_translation_threshold = vertex_translation_threshold;}
     inline void setVertexRotationThreshold(double vertex_rotation_threshold) {_vertex_rotation_threshold = vertex_rotation_threshold;}
 
-    
-    inline void setFinishedMapping(bool finished) {_finished_mapping = finished;}
     inline void setUseMerger(bool use_merger) {_use_merger = use_merger;}
     inline void setVerbose(bool verbose) {_verbose = verbose;}
     inline GraphMerger graphMerger(){return _gmerger;}
@@ -71,6 +69,7 @@ namespace srrg_mapper2d {
     inline SimpleGraph* graphMap() {return _graph_map;}
     
     void compute(LaserMessage* las);
+    void finishMapping();
     void saveData();
     void clear();
       
@@ -86,7 +85,6 @@ namespace srrg_mapper2d {
 
     bool _track_new_cloud;
     bool _first_vertex;
-    bool _finished_mapping;
     bool _use_merger;
     bool _verbose;
     
