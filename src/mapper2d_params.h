@@ -7,10 +7,11 @@ namespace srrg_mapper2d {
 
   class Mapper2DParams {
   public:
-    Mapper2DParams(Mapper2D* mapper_);
+    Mapper2DParams(Mapper2D* mapper_ = NULL);
     
     void applyParams();
 
+    inline void setMapper(Mapper2D* mapper_) {_mapper = mapper_;}
     inline void setVerbose(bool verbose_) {_verbose = verbose_;}
     inline bool verbose() {return _verbose;}
     inline void setClosuresInlierThreshold(double closures_inlier_threshold_) {_closures_inlier_threshold = closures_inlier_threshold_;}
