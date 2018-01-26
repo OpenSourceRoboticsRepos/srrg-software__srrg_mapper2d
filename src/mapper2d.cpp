@@ -15,6 +15,7 @@ namespace srrg_mapper2d {
     _current_cloud_trajectory = NULL;
 
     _first_vertex = true;
+    _multi_session = false;
   }
 
 
@@ -233,6 +234,7 @@ namespace srrg_mapper2d {
 
   void Mapper2D::clear(){
     tracker()->clear();
+    tracker()->setProjector(NULL);
     graphMap()->clear();
 
     _previous_vertex_t = Eigen::Isometry2f::Identity();
@@ -291,6 +293,34 @@ namespace srrg_mapper2d {
     _previous_global_t = global_t;
 
     _first_vertex = false;
+
+    if (_multi_session) {
+      //Look for near vertices from newly added vertex
+      VertexSE2* currentVertex = _graph_map->currentVertex();
+      
+      VerticesFinder vf(_graph_map->graph());
+      OptimizableGraph::VertexSet closevertices;
+      vf.findVerticesEuclideanDistance(closevertices, currentVertex, 5);
+      closevertices.erase(currentVertex);
+      VertexSE2* closestv = (VertexSE2*) vf.findClosestVertex(closevertices, currentVertex);
+      std::cerr << "Closest vertex = " << closestv->id() << std::endl;
+
+      Cloud2DAligner c2da(_tracker->projector());
+      c2da.useNNCorrespondenceFinder();
+      c2da.setReference(_graph_map->vertexCloud(closestv));
+      c2da.setCurrent(_current_cloud_trajectory);
+      Eigen::Isometry2f init_guess = _graph_map->vertexCloud(closestv)->pose().inverse()*_current_cloud_trajectory->pose();
+      std::cerr << t2v(init_guess) << std::endl;
+      c2da.compute(init_guess);
+
+      SE2 relative_transf(c2da.T().cast<double>());
+      Eigen::Matrix3d inf = c2da.alignInformationMatrix().cast<double>();
+      _graph_map->addEdge(closestv, _graph_map->currentVertex(), relative_transf, inf);
+      
+      std::cerr << std::endl << "Session started" << std::endl;
+      
+    }
+    
   }
 
   
