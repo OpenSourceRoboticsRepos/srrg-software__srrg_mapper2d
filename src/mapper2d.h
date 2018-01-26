@@ -67,7 +67,8 @@ namespace srrg_mapper2d {
     inline GraphMerger graphMerger(){return _gmerger;}
     inline LaserMessageTracker* tracker() {return _tracker;}
     inline SimpleGraph* graphMap() {return _graph_map;}
-    
+
+    void init(LaserMessage* las);
     void compute(LaserMessage* las);
     void finishMapping();
     void saveData();
