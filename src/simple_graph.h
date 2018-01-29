@@ -79,14 +79,12 @@ public:
     inline SparseOptimizer* graph(){return _graph;}
     Cloud2DWithPose* vertexCloud(VertexSE2* v);
     bool saveGraph(const char *filename);
-    void saveClouds();
+    void saveClouds(const char *prefix = 0);
 
     void addScanFromCloud(VertexSE2* v, const Eigen::Isometry2f& transform=Eigen::Isometry2f::Identity());
     RobotLaser* computeScanFromCloud(VertexSE2* v, const Eigen::Isometry2f& transform=Eigen::Isometry2f::Identity());
     RobotLaser* computeScanFromWaypoint(VertexSE2* v, srrg_core::LaserMessage* laser, const Eigen::Isometry2f& transform);
     RobotLaser* computeScanFromCloudWaypoint(VertexSE2* v, const Eigen::Isometry2f& transform, size_t wp);
-
-    void dump();
 
     void checkClosures();
 

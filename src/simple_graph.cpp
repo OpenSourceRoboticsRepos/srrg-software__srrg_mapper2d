@@ -330,14 +330,17 @@ namespace srrg_mapper2d {
     return _graph->save(filename);
   }
 
-  void SimpleGraph::saveClouds(){
+  void SimpleGraph::saveClouds(const char* prefix){
 
     //Transform clouds to laser scans
     for (VertexSE2Cloud2DMap::iterator it = _verticesClouds.begin(); it != _verticesClouds.end(); it++){
       VertexSE2* v = dynamic_cast<VertexSE2*>(it->first);
 
       char cloudfilename[1024];
-      sprintf(cloudfilename, "cloud-%05d.dat", v->id());
+      if (prefix)
+	sprintf(cloudfilename, "%s-cloud-%05d.dat", prefix, v->id());
+      else
+	sprintf(cloudfilename, "cloud-%05d.dat", v->id());
       ofstream cloud_stream(cloudfilename);
       Cloud2DWithPose* c = vertexCloud(v);
       Cloud2DWithTrajectory* ct = (Cloud2DWithTrajectory*) c;
@@ -597,18 +600,6 @@ namespace srrg_mapper2d {
     return 0;
   }
 
-  void SimpleGraph::dump(){
-
-    string dump_filename = "dump_graph.dat";
-
-    ofstream dump_stream(dump_filename.c_str());
-    for (OptimizableGraph::VertexIDMap::iterator it=_graph->vertices().begin(); it!=_graph->vertices().end(); ++it) {
-      VertexSE2* v = dynamic_cast<VertexSE2*>(it->second);
-      Eigen::Vector3f pose = t2v(v->estimate().toIsometry().cast<float>());
-      dump_stream << v->id() << " " << pose.transpose() << endl;
-    }
-  }
-
   void SimpleGraph::removeVertex(VertexSE2* v){
     //if (v->id() == 0) //not safe to simply remove first vertex of the graph
     //  return;
@@ -724,11 +715,15 @@ namespace srrg_mapper2d {
   void SimpleGraph::loadGraph(const char *filename){
     _graph->load(filename);
 
+    std::string sfilename(filename);
+    std::string base_filename = sfilename.substr(sfilename.find_last_of("/\\") + 1);
+    std::string delimiter = ".g2o";
+    std::string root = base_filename.substr(0, base_filename.find(delimiter));
     for (OptimizableGraph::VertexIDMap::iterator it=_graph->vertices().begin(); it!=_graph->vertices().end(); ++it) {
       VertexSE2* v = (VertexSE2*) (it->second);
 
       char cloudfilename[1024];
-      sprintf(cloudfilename, "cloud-%05d.dat", v->id());
+      sprintf(cloudfilename, "%s-cloud-%05d.dat", root.c_str(), v->id());
       ifstream cloud_stream(cloudfilename);
       Cloud2DWithTrajectory* cloud = new Cloud2DWithTrajectory;
       cloud->load(cloud_stream);
