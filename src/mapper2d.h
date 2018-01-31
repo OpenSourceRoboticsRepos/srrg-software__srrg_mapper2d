@@ -65,11 +65,15 @@ namespace srrg_mapper2d {
     inline void setUseMerger(bool use_merger) {_use_merger = use_merger;}
     inline void setVerbose(bool verbose) {_verbose = verbose;}
     inline void setMultiSession(bool multi_session) {_multi_session = multi_session;}
+    inline bool multiSessionStarted() {return _multi_session_started;}
     inline GraphMerger graphMerger(){return _gmerger;}
     inline LaserMessageTracker* tracker() {return _tracker;}
     inline SimpleGraph* graphMap() {return _graph_map;}
 
+    inline Cloud2DWithTrajectory* currentCloudTrajectory() {return _current_cloud_trajectory;}
+
     void init(LaserMessage* las);
+    void initMultiSession(const Eigen::Isometry2f& start_session_pose = Eigen::Isometry2f::Identity());
     void compute(LaserMessage* las);
     void finishMapping();
     void saveData();
@@ -90,6 +94,7 @@ namespace srrg_mapper2d {
     bool _use_merger;
     bool _verbose;
     bool _multi_session;
+    bool _multi_session_started;
     
     Cloud2DWithTrajectory* _current_cloud_trajectory;
     GraphMerger _gmerger;
