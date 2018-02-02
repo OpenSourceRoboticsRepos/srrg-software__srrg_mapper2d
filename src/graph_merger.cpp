@@ -29,7 +29,7 @@ namespace srrg_mapper2d {
     _c2DAligner->setMinNumCorrespondences(_min_num_correspondences);
   }
 
-  void GraphMerger::mergeVertices(OptimizableGraph::VertexSet vertices){
+  void GraphMerger::merge(OptimizableGraph::VertexSet& vertices){
     std::cerr << "Merging vertices: ";
     for (OptimizableGraph::VertexSet::iterator itv = vertices.begin(); itv!= vertices.end(); itv++){
       OptimizableGraph::Vertex* v = (OptimizableGraph::Vertex*) *itv;
@@ -168,7 +168,7 @@ namespace srrg_mapper2d {
       //removing vertices from vsetToMerge (except the one remaining: current_vertex)
       OptimizableGraph::VertexSet::iterator itrm = vertices.find(current_vertex);
       vertices.erase(itrm);
-      removeVerticesFromVset(vertices);
+      _vertices_to_merge.removeVertices(vertices);
       //removing merged vertices from graph except the reference vertex
       std::cerr << "Removing merged vertices from graph." << std::endl;
       for (std::map<OptimizableGraph::Vertex*, Eigen::Isometry2f>::iterator itv = vertices_transforms_merged.begin(); itv!= vertices_transforms_merged.end(); itv++){
@@ -184,7 +184,7 @@ namespace srrg_mapper2d {
       }
     }else{
       //removing vertices from vsetToMerge
-      removeVerticesFromVset(vertices); 
+      _vertices_to_merge.removeVertices(vertices);
     }
     std::cerr << "Finished merge" << std::endl;
   }
@@ -199,100 +199,25 @@ namespace srrg_mapper2d {
   }
 
   void GraphMerger::addVerticesToMerge(OptimizableGraph::VertexSet& vertices){
-    if (vertices.size() > 1){
-      //add vertices to the set of vertices to merge.
-      _vsetToMerge.push_back(vertices);
-      _ableToMerge.push_back(true);
-    }
-  }
-
-  bool GraphMerger::checkFreeVertices(OptimizableGraph::VertexSet vertices){
-    //Checks whether these vertices are in the list for candidate closures.
-    //If they are, we can not merge them yet, until the closures have been verified
-    //std::cerr << "Checking if free" << std::endl;
-
-    bool readyToMerge = true;  
-    OptimizableGraph::EdgeSet closures_in_buffer = _sgraph->closureBuffer().edgeSet();
-    for (OptimizableGraph::EdgeSet::iterator it=closures_in_buffer.begin(); it!=closures_in_buffer.end();it++){
-      OptimizableGraph::Edge *e=(OptimizableGraph::Edge*)(*it);
-      //std::cerr << "Edge in buffer: " << e->vertices()[0]->id() << " " << e->vertices()[1]->id() << std::endl;
-      for (size_t i=0; i<e->vertices().size(); i++){
-	OptimizableGraph::Vertex* v=(OptimizableGraph::Vertex*)e->vertices()[i];
-	if (vertices.find(v)!=vertices.end()){
-	  readyToMerge = false;
-	  break;
-	}
-      }
-    }
-    return readyToMerge;
+    _vertices_to_merge.addVertices(vertices);
   }
 
   void GraphMerger::triggerMerge(){
-    std::cerr << "Vertices pending to merge:" << std::endl;
-    for (size_t i = 0; i < _vsetToMerge.size(); i++){
-      //std::cerr << "abletomerge:" << _ableToMerge[i]; 
-      OptimizableGraph::VertexSet vertices = _vsetToMerge[i];
-      for (OptimizableGraph::VertexSet::iterator it=vertices.begin(); it!=vertices.end(); it++){
-	std::cerr << " Vertex: " << (*it)->id();
-      }
-      std::cerr << std::endl;
-    }
-    std::cerr << std::endl;
+    OptimizableGraph::EdgeSet closures_in_buffer = _sgraph->closureBuffer().edgeSet();
+    _vertices_to_merge.setClosuresBuffer(closures_in_buffer);
 
-    for (size_t i = 0; i < _vsetToMerge.size(); i++){
-      std::cerr << "TRIGGERING SET" << std::endl;
-      OptimizableGraph::VertexSet vertices = _vsetToMerge[i];
-      for (OptimizableGraph::VertexSet::iterator it=vertices.begin(); it!=vertices.end(); it++){
-	std::cerr << " Vertex: " << (*it)->id();
-      }
-      std::cerr << std::endl;
-      if (checkFreeVertices(vertices) && _ableToMerge[i]){
-	mergeVertices(vertices);
-      }
+    _vertices_to_merge.init();
+
+    OptimizableGraph::VertexSet vertices;
+    while (_vertices_to_merge.getNextVertices(vertices)) {
+      _sgraph->optimize(5);
+      merge(vertices); //the remaining vertex is removed from this set
+      //_vertices_to_merge.removeVertices(vertices);
     }
 
-    std::cerr << "Cleanning..." << std::endl;
-    assert((_vsetToMerge.size() == _ableToMerge.size())&& "something has been wrongly managed" );
-
-    //cleaning vectors
-    size_t sizev = _vsetToMerge.size();
-    std::vector<bool> temp = _ableToMerge;
-    size_t currenti = 0;
-    for (size_t i = 0; i < sizev; i++){
-      currenti++;
-      if (!temp[i]){
-	--currenti;
-	_vsetToMerge.erase(_vsetToMerge.begin()+currenti);
-	_ableToMerge.erase(_ableToMerge.begin()+currenti);
-      }
-    }  
+    _vertices_to_merge.clean();
 
     std::cerr << "TRIGGERING SET finished" << std::endl;
-  }
-
-  void GraphMerger::removeVertexFromVset(OptimizableGraph::Vertex* v){
-  std:cerr << "Removing vertex: " << v->id() << std::endl;
-    for (size_t i = 0; i < _vsetToMerge.size(); i++){
-      OptimizableGraph::VertexSet& vertices = _vsetToMerge[i];
-      OptimizableGraph::VertexSet::iterator itv = vertices.find(v);
-      if (itv!=vertices.end()) {
-	//remove v from this vertexset
-	vertices.erase(itv);
-	if (vertices.size()<2){
-	  //remove vertices from vsetToMerge (invalidate this set)
-	  _ableToMerge[i] = false;
-	}
-      }
-    
-    }
-  }
-
-  void GraphMerger::removeVerticesFromVset(OptimizableGraph::VertexSet vertices){
-
-    for (OptimizableGraph::VertexSet::iterator it=vertices.begin(); it!=vertices.end(); it++){
-      OptimizableGraph::Vertex* v = (OptimizableGraph::Vertex*)(*it);
-      removeVertexFromVset(v);    
-    }
   }
 
   void GraphMerger::connectNeighbors(OptimizableGraph::Vertex* reference_vertex, std::set<OptimizableGraph::Vertex*> neighbors){

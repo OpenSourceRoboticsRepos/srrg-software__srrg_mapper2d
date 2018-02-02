@@ -5,6 +5,7 @@
 #include "cloud2d_trajectory_merger.h"
 #include "aligner2d.h"
 #include "simple_graph.h"
+#include "merger_vertices_buffer.h"
 
 namespace srrg_mapper2d {
 
@@ -13,18 +14,15 @@ namespace srrg_mapper2d {
     EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
     GraphMerger(SimpleGraph* sgraph);
 
-    void mergeVertices(OptimizableGraph::VertexSet vertices);
+    void merge(OptimizableGraph::VertexSet& vertices);
+    bool alreadyInQueue(OptimizableGraph::VertexSet& vertices);
     void addVertexToMerge(VertexSE2* currentv);
     void addVerticesToMerge(OptimizableGraph::VertexSet& vertices);
     void triggerMerge();
 
-    inline std::vector<OptimizableGraph::VertexSet> verticesToMerge() {return _vsetToMerge;}
+    inline std::vector<OptimizableGraph::VertexSet> verticesToMerge() {return _vertices_to_merge.vset();}
 
     void connectNeighbors(OptimizableGraph::Vertex* reference_vertex, std::set<OptimizableGraph::Vertex*> neighbors);
-
-    bool checkFreeVertices(OptimizableGraph::VertexSet vertices);
-    void removeVertexFromVset(OptimizableGraph::Vertex* v);
-    void removeVerticesFromVset(OptimizableGraph::VertexSet vertices);
 
     inline void setVertexMergingDistance(float vertex_merging_distance){_vertex_merging_distance = vertex_merging_distance;}
     inline void setMergingDistance(float merging_distance){_c2DMerger->setMergingDistance(merging_distance);}
@@ -37,9 +35,8 @@ namespace srrg_mapper2d {
   protected:
     float _vertex_merging_distance;
 
-    std::vector<OptimizableGraph::VertexSet> _vsetToMerge;
-    std::vector<bool> _ableToMerge;
-
+    MergerVerticesBuffer _vertices_to_merge;
+    
     SimpleGraph* _sgraph;
     Projector2D* _projector;
     Cloud2DAligner* _c2DAligner;

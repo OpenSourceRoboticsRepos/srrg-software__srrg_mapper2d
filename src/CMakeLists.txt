@@ -4,6 +4,7 @@ add_library(srrg_mapper2d_library
   graph_manipulator.cpp  
   closure_buffer.cpp
   closure_checker.cpp
+  merger_vertices_buffer.cpp
   graph_merger.cpp
   mapper2d.cpp
   mapper2d_params.cpp
