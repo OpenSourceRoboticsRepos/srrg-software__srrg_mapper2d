@@ -614,6 +614,8 @@ namespace srrg_mapper2d {
 
       setCurrentVertex(previousVertex);
     }
+    //in case we remove a fixed vertex, the current is the new fixed one
+    currentVertex()->setFixed(v->fixed());
 
     graph()->removeVertex(v);
     Cloud2DWithPose* c = _verticesClouds[v];

@@ -29,14 +29,149 @@ namespace srrg_mapper2d {
     _c2DAligner->setMinNumCorrespondences(_min_num_correspondences);
   }
 
+  void GraphMerger::removeMergedVertices(OptimizableGraph::VertexSet& vertices_to_remove) {
+
+    std::cerr << "Removing vertices: "; 
+    for (OptimizableGraph::VertexSet::iterator it = vertices_to_remove.begin(); it != vertices_to_remove.end(); it++){
+      OptimizableGraph::Vertex* v = (OptimizableGraph::Vertex*) *it;
+      std::cerr << v->id() << " ";
+    }
+    std::cerr << std::endl;
+
+    for (OptimizableGraph::VertexSet::iterator it = vertices_to_remove.begin(); it != vertices_to_remove.end(); it++){
+      VertexSE2* v = (VertexSE2*) *it;
+      _sgraph->removeVertex(v);
+    }
+  }
+  
+  void GraphMerger::computeNewNeighbors(OptimizableGraph::VertexSet& vertices_to_remove, OptimizableGraph::VertexSet& vertices_to_connect) {
+    vertices_to_connect.clear();
+
+    for (OptimizableGraph::VertexSet::iterator it = vertices_to_remove.begin(); it != vertices_to_remove.end(); it++){
+      OptimizableGraph::Vertex* v = (OptimizableGraph::Vertex*) *it;
+      
+      for (OptimizableGraph::EdgeSet::iterator ite=v->edges().begin(); ite!=v->edges().end(); ++ite){
+	OptimizableGraph::Edge* ev = (OptimizableGraph::Edge*) *ite;
+
+	OptimizableGraph::Vertex* fromv = (OptimizableGraph::Vertex*) ev->vertices()[0];
+	OptimizableGraph::Vertex* tov = (OptimizableGraph::Vertex*) ev->vertices()[1];
+	std::cerr << "Edge from: " << fromv->id() << " to: " << tov->id() << std::endl;
+
+	if (vertices_to_remove.find(fromv)==vertices_to_remove.end()){
+	  vertices_to_connect.insert(fromv);
+	}//else: fromv has also been merged
+	if (vertices_to_remove.find(tov)==vertices_to_remove.end()){
+	  vertices_to_connect.insert(tov);
+	}//else: tov has also been merged
+      }
+    }
+
+    std::cerr << "Vertices to connect: ";
+    for (OptimizableGraph::VertexSet::iterator it = vertices_to_connect.begin(); it != vertices_to_connect.end(); it++){
+      OptimizableGraph::Vertex* v = (OptimizableGraph::Vertex*) *it;
+      std::cerr << v->id() << " ";
+    }
+    std::cerr << std::endl;
+  }
+  /*
+  void GraphMerger::merge(VertexSE2* reference_vertex, VertexSE2* other_vertex, Eigen::Isometry2f& transform) {
+    //Merges cloud from other_vertex into reference_vertex. Returns transform used in the alignment.
+    
+    //Using directly the relative pose estimation for merging
+    transform = reference_vertex->estimate().toIsometry().cast<float>().inverse() * other_vertex->estimate().toIsometry().cast<float>(); 
+
+    Cloud2DWithTrajectory* cloud_merged = new Cloud2DWithTrajectory;
+    Cloud2DWithTrajectory* cloud_origin = dynamic_cast<Cloud2DWithTrajectory*>(_sgraph->vertexCloud(reference_vertex));
+    Cloud2DWithTrajectory* cloud_current = dynamic_cast<Cloud2DWithTrajectory*>(_sgraph->vertexCloud(other_vertex));
+    
+    //Clouds merging
+    std::cerr << "Merging with initial transf: " << t2v(transform).transpose() << std::endl;
+    _c2DMerger->setReference(cloud_origin);	  
+    _c2DMerger->setCurrent(cloud_current);
+    _c2DMerger->compute(transform);
+    cloud_merged = _c2DMerger->cloudMerged();
+    transform = _c2DMerger->transform();
+    std::cerr << "Transf after merging: " << t2v(transform).transpose() << std::endl;
+   
+    //logging alignment
+    char align_logfilename[1024];
+    sprintf(align_logfilename, "align-%05d-%05d-%05d.dat", _sgraph->currentVertex()->id(), reference_vertex->id(), other_vertex->id());
+    ofstream log_stream(align_logfilename);
+    log_stream << _sgraph->currentVertex()->id() << " " << reference_vertex->id() << " " << other_vertex->id() << " " << t2v(transform).transpose() << endl;
+    //logging merge
+    char filename1[100],filename2[100];
+    sprintf(filename1, "cloud_merge_%d_%d.dat", _sgraph->currentVertex()->id(), reference_vertex->id());
+    sprintf(filename2, "cloud_merge_%d_%d.dat", _sgraph->currentVertex()->id(), other_vertex->id());
+    ofstream os1(filename1), os2(filename2);
+    cloud_origin->save(os1);
+    cloud_current->save(os2);
+    char filenamem[100];
+    sprintf(filenamem, "cloud_merge_%d_%d_%d.dat", _sgraph->currentVertex()->id(), reference_vertex->id(), other_vertex->id());
+    ofstream osm(filenamem);
+    cloud_merged->save(osm);
+
+    //Replacing old reference cloud by merged one
+    Cloud2DWithTrajectory* c = (Cloud2DWithTrajectory*) _sgraph->vertexCloud(reference_vertex);
+    delete c;
+    Eigen::Vector3f colorM(0.6, 0, 0);
+    cloud_merged->setColor(colorM);
+    _sgraph->verticesClouds()[reference_vertex] = cloud_merged;    
+  }*/
+
+  
+  void GraphMerger::merge(VertexSE2* reference_vertex, VertexSE2* other_vertex) {
+    //Merges cloud from other_vertex into reference_vertex.
+
+    Cloud2DWithTrajectory* cloud_merged = new Cloud2DWithTrajectory;
+    Cloud2DWithTrajectory* cloud_origin = dynamic_cast<Cloud2DWithTrajectory*>(_sgraph->vertexCloud(reference_vertex));
+    Cloud2DWithTrajectory* cloud_current = dynamic_cast<Cloud2DWithTrajectory*>(_sgraph->vertexCloud(other_vertex));
+    
+    //Clouds merging
+    _c2DMerger->setReference(cloud_origin);	  
+    _c2DMerger->setCurrent(cloud_current);
+    _c2DMerger->compute();
+    cloud_merged = _c2DMerger->cloudMerged();
+   
+    //logging merge
+    char filename1[100],filename2[100];
+    sprintf(filename1, "cloud_merge_%d_%d.dat", _sgraph->currentVertex()->id(), reference_vertex->id());
+    sprintf(filename2, "cloud_merge_%d_%d.dat", _sgraph->currentVertex()->id(), other_vertex->id());
+    ofstream os1(filename1), os2(filename2);
+    cloud_origin->save(os1);
+    cloud_current->save(os2);
+    char filenamem[100];
+    sprintf(filenamem, "cloud_merge_%d_%d_%d.dat", _sgraph->currentVertex()->id(), reference_vertex->id(), other_vertex->id());
+    ofstream osm(filenamem);
+    cloud_merged->save(osm);
+
+    //Replacing old reference cloud by merged one
+    Cloud2DWithTrajectory* c = (Cloud2DWithTrajectory*) _sgraph->vertexCloud(other_vertex);
+    delete c;
+    Eigen::Vector3f colorM(0.6, 0, 0);
+    cloud_merged->setColor(colorM);
+    _sgraph->verticesClouds()[other_vertex] = cloud_merged;    
+
+  }
+
+
+  /*
   void GraphMerger::merge(OptimizableGraph::VertexSet& vertices){
-    std::cerr << "Merging vertices: ";
+    if (vertices.size() < 2){
+      std::cerr << "Need at least 2 vertices to merge" << std::endl;
+      return;
+    }
+    OrderedVertexSet vertices_ordered;
     for (OptimizableGraph::VertexSet::iterator itv = vertices.begin(); itv!= vertices.end(); itv++){
+      OptimizableGraph::Vertex* v = (OptimizableGraph::Vertex*) *itv;
+      vertices_ordered.insert(v);
+    }
+    std::cerr << "Merging vertices: ";
+    for (OrderedVertexSet::iterator itv = vertices_ordered.begin(); itv!= vertices_ordered.end(); itv++){
       OptimizableGraph::Vertex* v = (OptimizableGraph::Vertex*) *itv;
       std::cerr << v->id() << " ";
     }
     std::cerr << std::endl;
-  
+    
     //Vertex with lowest id is the reference in which we will merge the newest clouds (new overwrites old).
     //Vertex with the highest id will keep the merged cloud after the process.
     VertexSE2* reference_vertex = 0;
@@ -56,52 +191,20 @@ namespace srrg_mapper2d {
     for (OptimizableGraph::VertexSet::iterator itv = vertices.begin(); itv!= vertices.end(); itv++){
       VertexSE2* v = (VertexSE2*) *itv;
       if (v != reference_vertex){
-	//Using directly the relative pose estimation for merging
-	Eigen::Isometry2f relative_transf = reference_vertex->estimate().toIsometry().cast<float>().inverse() * v->estimate().toIsometry().cast<float>(); 
-
-	//logging alignment
-	char align_logfilename[1024];
-	sprintf(align_logfilename, "align-%05d-%05d-%05d.dat", _sgraph->currentVertex()->id(), reference_vertex->id(), v->id());
-	ofstream log_stream(align_logfilename);
-	Eigen::Vector3f reltransf(t2v(relative_transf));
-	log_stream << _sgraph->currentVertex()->id() << " " << reference_vertex->id() << " " << v->id() << " " << reltransf.transpose() << endl;
-
-	Cloud2DWithTrajectory* cloud_merged = new Cloud2DWithTrajectory;
-	Cloud2DWithTrajectory* cloud_origin = dynamic_cast<Cloud2DWithTrajectory*>(_sgraph->vertexCloud(reference_vertex));
-	Cloud2DWithTrajectory* cloud_current = dynamic_cast<Cloud2DWithTrajectory*>(_sgraph->vertexCloud(v));
-      
-	//logging merge
-	char filename1[100],filename2[100];
-	sprintf(filename1, "cloud_merge_%d_%d.dat", _sgraph->currentVertex()->id(), reference_vertex->id());
-	sprintf(filename2, "cloud_merge_%d_%d.dat", _sgraph->currentVertex()->id(), v->id());
-	ofstream os1(filename1), os2(filename2);
-	cloud_origin->save(os1);
-	cloud_current->save(os2);
-
-	std::cerr << "Merging with initial transf: " << t2v(relative_transf).transpose() << std::endl;
-	_c2DMerger->setReference(cloud_origin);	  
-	_c2DMerger->setCurrent(cloud_current);
-	_c2DMerger->compute(relative_transf);
-	cloud_merged = _c2DMerger->cloudMerged();
-	relative_transf = _c2DMerger->transform();
-	std::cerr << "Transf after merging: " << t2v(relative_transf).transpose() << std::endl;
-	Cloud2DWithTrajectory* c = (Cloud2DWithTrajectory*) _sgraph->vertexCloud(reference_vertex);
-	delete c;
-      
-	//logging merge
-	char filenamem[100];
-	sprintf(filenamem, "cloud_merge_%d_%d_%d.dat", _sgraph->currentVertex()->id(), reference_vertex->id(), v->id());
-	ofstream osm(filenamem);
-	cloud_merged->save(osm);
-
-
-
-	Eigen::Vector3f colorM(0.6, 0, 0);
-	cloud_merged->setColor(colorM);
-	_sgraph->verticesClouds()[reference_vertex] = cloud_merged;
+	Eigen::Isometry2f relative_transf;
+	merge(reference_vertex, v, relative_transf);
 	vertices_transforms_merged.insert(std::make_pair(v,relative_transf));
       }
     }
+
+    
+    vertices_ordered.erase(current_vertex);
+    OptimizableGraph::VertexSet vertices_to_remove, vertices_to_connect;
+    for (OrderedVertexSet::iterator itv = vertices_ordered.begin(); itv!= vertices_ordered.end(); itv++){
+      OptimizableGraph::Vertex* v = (OptimizableGraph::Vertex*) *itv;
+      vertices_to_remove.insert(v);
+    }
+    computeNewNeighbors(vertices_to_remove, vertices_to_connect);
 
     if (vertices_transforms_merged.size()){
       //we transform the cloud merged in the reference_vertex to the currentv
@@ -124,7 +227,7 @@ namespace srrg_mapper2d {
       cnew->save(os);
 
       vertices_transforms_merged.insert(std::make_pair(reference_vertex, Eigen::Isometry2f::Identity())); //we insert ref_vertex because will be removed
-      std::set<OptimizableGraph::Vertex*> vertices_for_new_edges;
+      OptimizableGraph::VertexSet vertices_for_new_edges;
       for (std::map<OptimizableGraph::Vertex*, Eigen::Isometry2f>::iterator itv = vertices_transforms_merged.begin(); itv!= vertices_transforms_merged.end(); itv++){
 	OptimizableGraph::Vertex* mergedv = itv->first;
 	std::cerr << "Vertex_merged:" << mergedv->id() << std::endl;
@@ -158,7 +261,8 @@ namespace srrg_mapper2d {
 	}
       }
 
-      for (std::set<OptimizableGraph::Vertex*>::iterator itv = vertices_for_new_edges.begin(); itv!= vertices_for_new_edges.end(); itv++){
+
+      for (OptimizableGraph::VertexSet::iterator itv = vertices_for_new_edges.begin(); itv!= vertices_for_new_edges.end(); itv++){
 	std::cerr << "Vertices for new edges: " << (*itv)->id()  << std::endl;
       }
 
@@ -188,6 +292,43 @@ namespace srrg_mapper2d {
     }
     std::cerr << "Finished merge" << std::endl;
   }
+  */
+
+  void GraphMerger::merge(OrderedVertexSet& vertices){
+    if (vertices.size() < 2){
+      std::cerr << "Need at least 2 vertices to merge" << std::endl;
+      return;
+    }
+    //Vertex with lowest id is the reference in which we will merge the newest clouds (new overwrites old).
+    //Vertex with the highest id will keep the merged cloud after the process.
+    std::cerr << "Merging vertices: ";
+    for (OrderedVertexSet::iterator itv = vertices.begin(); itv!= vertices.end(); itv++){
+      OptimizableGraph::Vertex* v = (OptimizableGraph::Vertex*) *itv;
+      std::cerr << v->id() << " ";
+    }
+    std::cerr << std::endl;
+    
+    OrderedVertexSet::iterator itv = vertices.begin();
+    VertexSE2* v1 = (VertexSE2*) *itv;
+    itv++;
+    while (itv != vertices.end()){
+      VertexSE2* v2 = (VertexSE2*) *itv;
+      merge(v1, v2);
+
+      //Logging merge
+      Cloud2DWithTrajectory* cnew = (Cloud2DWithTrajectory*) _sgraph->vertexCloud(v2);
+      char filename[100];
+      sprintf(filename, "cloud_merge_after_%d_%d_%d.dat", _sgraph->currentVertex()->id(), v1->id(), v2->id());
+      ofstream os(filename);
+      cnew->save(os);
+
+      itv++;
+      v1 = v2;
+    }
+    //At this point the newest vertex contains the merged cloud
+
+    std::cerr << "Finished merge" << std::endl;
+  }
 
 
   void GraphMerger::addVertexToMerge(VertexSE2* currentv){
@@ -211,8 +352,31 @@ namespace srrg_mapper2d {
     OptimizableGraph::VertexSet vertices;
     while (_vertices_to_merge.getNextVertices(vertices)) {
       _sgraph->optimize(5);
-      merge(vertices); //the remaining vertex is removed from this set
-      //_vertices_to_merge.removeVertices(vertices);
+
+      //Ordering vertices from oldest (lower id) to newest (higher id)
+      OrderedVertexSet vertices_to_merge;
+      for (OptimizableGraph::VertexSet::iterator itv = vertices.begin(); itv!= vertices.end(); itv++){
+	OptimizableGraph::Vertex* v = (OptimizableGraph::Vertex*) *itv;
+	vertices_to_merge.insert(v);
+      }
+      
+      merge(vertices_to_merge);
+
+      //Removing newest vertex from vertices_to_merge
+      OrderedVertexSet::reverse_iterator itc = vertices_to_merge.rbegin();
+      OptimizableGraph::Vertex* newest_vertex = (OptimizableGraph::Vertex*) *itc;
+
+      OptimizableGraph::VertexSet vertices_to_remove, vertices_to_connect;
+      for (OrderedVertexSet::iterator itv = vertices_to_merge.begin(); itv!= vertices_to_merge.end(); itv++){
+	OptimizableGraph::Vertex* v = (OptimizableGraph::Vertex*) *itv;
+	if (v->id() != newest_vertex->id())
+	  vertices_to_remove.insert(v);
+      }
+    
+      computeNewNeighbors(vertices_to_remove, vertices_to_connect);
+      connectNeighbors(newest_vertex, vertices_to_connect);
+      _vertices_to_merge.removeVertices(vertices_to_remove);
+      removeMergedVertices(vertices_to_remove);
     }
 
     _vertices_to_merge.clean();
@@ -220,10 +384,10 @@ namespace srrg_mapper2d {
     std::cerr << "TRIGGERING SET finished" << std::endl;
   }
 
-  void GraphMerger::connectNeighbors(OptimizableGraph::Vertex* reference_vertex, std::set<OptimizableGraph::Vertex*> neighbors){
+  void GraphMerger::connectNeighbors(OptimizableGraph::Vertex* reference_vertex, OptimizableGraph::VertexSet& neighbors){
     //connects reference_vertex with all the vertices from neighbors
     VertexSE2* refvse2 = (VertexSE2*) reference_vertex;
-    for (std::set<OptimizableGraph::Vertex*>::iterator itv = neighbors.begin(); itv!= neighbors.end(); itv++){
+    for (OptimizableGraph::VertexSet::iterator itv = neighbors.begin(); itv!= neighbors.end(); itv++){
       VertexSE2* curvse2 = (VertexSE2*)*itv;
 	
       //creating edge from refvse2 to curvse2 unless this edge already exists

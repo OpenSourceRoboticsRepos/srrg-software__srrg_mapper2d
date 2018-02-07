@@ -148,14 +148,9 @@ namespace srrg_mapper2d {
     _ca.Oplus(relative_tracker_t, cov);
     _previous_global_t = global_t;
 
-
     //Preparing cloud final data
     _current_cloud_trajectory->add(*_tracker->reference());
     _current_cloud_trajectory->setPose(global_t);
-    /*LaserMessage* las2 = new LaserMessage;
-    *las2 = *las;
-    _current_cloud_trajectory->pushWaypoint(las2);*/
-
 
     //Place new vertex in the graph
     bool isFirstVertex = _graph_map->isFirstVertex();

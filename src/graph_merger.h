@@ -9,12 +9,22 @@
 
 namespace srrg_mapper2d {
 
+  struct VertexIDComparator {
+    bool operator() (const OptimizableGraph::Vertex* v1, const OptimizableGraph::Vertex* v2) const
+    {
+      return v1->id() < v2->id();
+    }
+  };
+
+  typedef std::set<OptimizableGraph::Vertex*, VertexIDComparator> OrderedVertexSet;
+  
   class GraphMerger{
   public:
     EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
     GraphMerger(SimpleGraph* sgraph);
 
-    void merge(OptimizableGraph::VertexSet& vertices);
+    void merge(VertexSE2* reference_vertex, VertexSE2* other_vertex);
+    void merge(OrderedVertexSet& vertices);
     bool alreadyInQueue(OptimizableGraph::VertexSet& vertices);
     void addVertexToMerge(VertexSE2* currentv);
     void addVerticesToMerge(OptimizableGraph::VertexSet& vertices);
@@ -22,7 +32,11 @@ namespace srrg_mapper2d {
 
     inline std::vector<OptimizableGraph::VertexSet> verticesToMerge() {return _vertices_to_merge.vset();}
 
-    void connectNeighbors(OptimizableGraph::Vertex* reference_vertex, std::set<OptimizableGraph::Vertex*> neighbors);
+    void computeNewNeighbors(OptimizableGraph::VertexSet& vertices_to_remove, OptimizableGraph::VertexSet& vertices_to_connect);
+
+    void connectNeighbors(OptimizableGraph::Vertex* reference_vertex, OptimizableGraph::VertexSet& neighbors);
+    void removeMergedVertices(OptimizableGraph::VertexSet& vertices_to_remove);
+
 
     inline void setVertexMergingDistance(float vertex_merging_distance){_vertex_merging_distance = vertex_merging_distance;}
     inline void setMergingDistance(float merging_distance){_c2DMerger->setMergingDistance(merging_distance);}
