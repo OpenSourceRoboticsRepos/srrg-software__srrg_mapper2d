@@ -65,8 +65,7 @@ public:
     void addEdge(VertexSE2* vfrom, VertexSE2* vto, SE2& relative_transf, Eigen::Matrix3d& inf);
     void matchVertex(VertexSE2* v);
     bool tryAlign(Eigen::Isometry2f& initial_guess);
-    bool tryAlign(VertexSE2* v_ref, VertexSE2* v_cur);
-    bool tryAlign(Cloud2DWithPose* cloud_ref, Cloud2DWithPose* cloud_cur);
+    bool tryAlign(VertexSE2* v_ref, VertexSE2* v_cur, const Eigen::Isometry2f& initial_guess = Eigen::Isometry2f::Identity());
 
     SE2 getSE2TransfFromAligner();
     void createCandidateEdgeFromAligner(VertexSE2* vfrom, VertexSE2* vto, std::map<DiscreteTriplet, EdgeSE2*>& candidateEdges);
