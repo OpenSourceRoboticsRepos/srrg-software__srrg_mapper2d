@@ -74,7 +74,7 @@ namespace srrg_mapper2d {
 
     void init(LaserMessage* las);
     void initMultiSession(const Eigen::Isometry2f& start_session_pose = Eigen::Isometry2f::Identity());
-    void compute(LaserMessage* las);
+    bool compute(LaserMessage* las);
     void finishMapping();
     void saveData();
     void clear();

@@ -21,18 +21,18 @@ namespace srrg_mapper2d {
 
 
 
-  void Mapper2D::compute(LaserMessage* las){
+  bool Mapper2D::compute(LaserMessage* las){
     if (!las)
-      return;
+      return false;
 
     if (_first_vertex) {
       std::cerr << "Need to call init first" << std::endl;
-      return;
+      return false;
     }
 
     //Add laser message to tracker
     if (!_tracker->compute(las))
-      return;
+      return false;
 
     //Check displacement transform and covariance
     Eigen::Isometry2f global_t = _tracker->globalT();
@@ -137,6 +137,7 @@ namespace srrg_mapper2d {
       _track_new_cloud = true;
       _ca.init();
     }
+    return true;
   }
 
   void Mapper2D::finishMapping(){
@@ -314,8 +315,8 @@ namespace srrg_mapper2d {
     c2da.setReference(_graph_map->vertexCloud(closestv));
     c2da.setCurrent(_current_cloud_trajectory);
     Eigen::Isometry2f init_guess = _graph_map->vertexCloud(closestv)->pose().inverse()*_current_cloud_trajectory->pose();
-    std::cerr << t2v(init_guess) << std::endl;
     c2da.compute(init_guess);
+    c2da.validate();
     
     SE2 relative_transf(c2da.T().cast<double>());
     Eigen::Matrix3d inf = c2da.alignInformationMatrix().cast<double>();
