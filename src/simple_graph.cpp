@@ -657,6 +657,7 @@ namespace srrg_mapper2d {
     rlaser->setHostname("hostname");
     std::vector<double> rangesd(laser->ranges().begin(), laser->ranges().end());
     rlaser->setRanges(rangesd);
+    rlaser->setTimestamp(laser->timestamp());
 
     return rlaser;
   }

@@ -316,10 +316,20 @@ namespace srrg_mapper2d {
     c2da.setCurrent(_current_cloud_trajectory);
     Eigen::Isometry2f init_guess = _graph_map->vertexCloud(closestv)->pose().inverse()*_current_cloud_trajectory->pose();
     c2da.compute(init_guess);
-    c2da.validate();
     
-    SE2 relative_transf(c2da.T().cast<double>());
-    Eigen::Matrix3d inf = c2da.alignInformationMatrix().cast<double>();
+    SE2 relative_transf;
+    Eigen::Matrix3d inf;
+    if (c2da.validate()){
+      //use result from alignment
+      relative_transf = SE2(c2da.T().cast<double>());
+      inf = c2da.alignInformationMatrix().cast<double>();
+    }
+    else{
+      //use initial guess
+      relative_transf = SE2(init_guess.cast<double>());
+      inf = 10*Eigen::Matrix3d::Identity();
+    }
+
     _graph_map->addEdge(closestv, _graph_map->currentVertex(), relative_transf, inf);
 
     _multi_session_started = true;
