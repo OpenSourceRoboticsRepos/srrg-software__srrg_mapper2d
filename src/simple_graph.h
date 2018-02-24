@@ -30,7 +30,7 @@ using namespace Eigen;
 using namespace srrg_core;
 using namespace srrg_scan_matcher;
 
-typedef std::map<VertexSE2*, Cloud2DWithPose*> VertexSE2Cloud2DMap;
+typedef std::map<VertexSE2*, Cloud2DWithTrajectory*> VertexSE2Cloud2DMap;
 typedef BlockSolver< BlockSolverTraits<-1, -1> >  SlamBlockSolver;
 typedef LinearSolverCSparse<SlamBlockSolver::PoseMatrixType> SlamLinearSolver;
 
@@ -60,7 +60,7 @@ class SimpleGraph{
 public:
     EIGEN_MAKE_ALIGNED_OPERATOR_NEW
     SimpleGraph();
-    void addVertex(Eigen::Vector3f& pose, Cloud2DWithPose* cloud);
+    void addVertex(Eigen::Vector3f& pose, Cloud2DWithTrajectory* cloud);
     EdgeSE2* createEdge(VertexSE2* vfrom, VertexSE2* vto, SE2& relative_transf, Eigen::Matrix3d& inf);
     void addEdge(VertexSE2* vfrom, VertexSE2* vto, SE2& relative_transf, Eigen::Matrix3d& inf);
     void matchVertex(VertexSE2* v);
@@ -76,7 +76,7 @@ public:
     inline void setCurrentVertex(VertexSE2* currentVertex_) {_currentVertex = currentVertex_;}
     inline bool isFirstVertex() {return _isFirstVertex;}
     inline SparseOptimizer* graph(){return _graph;}
-    Cloud2DWithPose* vertexCloud(VertexSE2* v);
+    Cloud2DWithTrajectory* vertexCloud(VertexSE2* v);
     bool saveGraph(const char *filename);
     void saveClouds(const char *prefix = 0);
 

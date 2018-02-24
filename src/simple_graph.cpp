@@ -61,7 +61,7 @@ namespace srrg_mapper2d {
 
   }
 
-  void SimpleGraph::addVertex(Eigen::Vector3f& pose, Cloud2DWithPose* cloud){
+  void SimpleGraph::addVertex(Eigen::Vector3f& pose, Cloud2DWithTrajectory* cloud){
 
     SE2 estimate(pose.x(), pose.y(), pose.z());
     
@@ -81,7 +81,7 @@ namespace srrg_mapper2d {
     _graph->addVertex(currentVertex());
 
     for (VertexSE2Cloud2DMap::iterator it = _verticesClouds.begin(); it != _verticesClouds.end(); it++){
-      Cloud2DWithPose* c = it->second;
+      Cloud2DWithTrajectory* c = it->second;
       VertexSE2* v = it->first;
       if (v->id() >= _currentSessionId) //only set color on clouds from the new session
 	c->setColor(Eigen::Vector3f(0,0.4,0));
@@ -281,7 +281,7 @@ namespace srrg_mapper2d {
   /*
   void SimpleGraph::matchVertex(VertexSE2* v){
     cerr << "\nFinding constraints... ";
-    Cloud2DWithPose* c = vertexCloud(v);
+    Cloud2DWithTrajectory* c = vertexCloud(v);
     _c2DAligner->setReference(c);
     std::cerr << "Reference cloud initial pose: " << t2v(c->pose()).transpose() << std::endl;
 
@@ -320,7 +320,7 @@ namespace srrg_mapper2d {
       //VertexSE2* otherv = dynamic_cast<VertexSE2*> (*it);
 
       cerr << ">>>>>>>>>>Trying match with vertex " << otherv->id() << endl;
-      Cloud2DWithPose* otherc= vertexCloud(otherv);
+      Cloud2DWithTrajectory* otherc= vertexCloud(otherv);
       _c2DAligner->setCurrent(otherc);
       std::cerr << "Current cloud initial pose: " << t2v(otherc->pose()).transpose() << std::endl;
 
@@ -482,7 +482,7 @@ namespace srrg_mapper2d {
       //update clouds pose
       for (VertexSE2Cloud2DMap::iterator it = _verticesClouds.begin(); it != _verticesClouds.end(); it++){
 	VertexSE2* v = dynamic_cast<VertexSE2*>(it->first);
-	Cloud2DWithPose* c = it->second;
+	Cloud2DWithTrajectory* c = it->second;
 
 	Eigen::Isometry2f pose = v->estimate().toIsometry().cast<float>();
 	c->setPose(pose);
@@ -490,7 +490,7 @@ namespace srrg_mapper2d {
     }
   }
 
-  Cloud2DWithPose* SimpleGraph::vertexCloud(VertexSE2* v){
+  Cloud2DWithTrajectory* SimpleGraph::vertexCloud(VertexSE2* v){
     VertexSE2Cloud2DMap::iterator it = _verticesClouds.find(v);
     if (it!=_verticesClouds.end())
       return it->second;
@@ -519,9 +519,8 @@ namespace srrg_mapper2d {
       else
 	sprintf(cloudfilename, "cloud-%05d.dat", v->id());
       ofstream cloud_stream(cloudfilename);
-      Cloud2DWithPose* c = vertexCloud(v);
-      Cloud2DWithTrajectory* ct = (Cloud2DWithTrajectory*) c;
-      ct->save(cloud_stream);
+      Cloud2DWithTrajectory* c = vertexCloud(v);
+      c->save(cloud_stream);
     }
   }
 
@@ -539,7 +538,7 @@ namespace srrg_mapper2d {
 
   RobotLaser* SimpleGraph::computeScanFromCloud(VertexSE2* v, const Eigen::Isometry2f& transform){
 
-    Cloud2DWithPose* c = _verticesClouds[v];
+    Cloud2DWithTrajectory* c = _verticesClouds[v];
 
     //project current cloud to ranges
     float fov = M_PI;
@@ -796,7 +795,7 @@ namespace srrg_mapper2d {
     currentVertex()->setFixed(v->fixed());
 
     graph()->removeVertex(v);
-    Cloud2DWithPose* c = _verticesClouds[v];
+    Cloud2DWithTrajectory* c = _verticesClouds[v];
     _verticesClouds.erase(v);
 
     if (c)
