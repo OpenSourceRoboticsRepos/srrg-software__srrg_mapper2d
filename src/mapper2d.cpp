@@ -17,11 +17,14 @@ namespace srrg_mapper2d {
     _first_vertex = true;
     _multi_session = false;
     _multi_session_started = false;
+    _force_display = false;
   }
 
 
 
   bool Mapper2D::compute(LaserMessage* las){
+    _force_display = false;
+
     if (!las)
       return false;
 
@@ -127,8 +130,7 @@ namespace srrg_mapper2d {
 	    _gmerger.addVerticesToMerge(vset);
 	  }
 	}
-	_gmerger.triggerMerge();
-	_graph_map->optimize(10);
+	_force_display = _gmerger.triggerMerge();
       }
 
       _graph_map->updateEllipseData();
@@ -200,7 +202,8 @@ namespace srrg_mapper2d {
     if (_use_merger){
       std::cerr << std::endl << "MERGER" << std::endl;
       _gmerger.setGraphMap(_graph_map);
-
+      _gmerger.setCloudMergerProjector(_tracker->projector());
+      
       if (_graph_map->verticesToMerge().size()){
 	for (std::set<OptimizableGraph::VertexSet>::iterator itvset = _graph_map->verticesToMerge().begin(); itvset != _graph_map->verticesToMerge().end(); itvset++){
 	  OptimizableGraph::VertexSet vset = *itvset;

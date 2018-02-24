@@ -28,7 +28,7 @@ namespace srrg_mapper2d {
     bool alreadyInQueue(OptimizableGraph::VertexSet& vertices);
     void addVertexToMerge(VertexSE2* currentv);
     void addVerticesToMerge(OptimizableGraph::VertexSet& vertices);
-    void triggerMerge();
+    bool triggerMerge();
 
     inline std::vector<OptimizableGraph::VertexSet> verticesToMerge() {return _vertices_to_merge.vset();}
 
@@ -44,7 +44,7 @@ namespace srrg_mapper2d {
     inline void setVoxelizeResolution(float voxelizeResolution){_c2DMerger->setVoxelizeResolution(voxelizeResolution);}
 
     inline void setGraphMap(SimpleGraph* sgraph){_sgraph = sgraph;}
-
+    inline void setCloudMergerProjector(Projector2D* projector) {_c2DMerger->setProjector(projector);}
 
   protected:
     float _vertex_merging_distance;

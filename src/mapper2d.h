@@ -66,6 +66,7 @@ namespace srrg_mapper2d {
     inline void setVerbose(bool verbose) {_verbose = verbose;}
     inline void setMultiSession(bool multi_session) {_multi_session = multi_session;}
     inline bool multiSessionStarted() {return _multi_session_started;}
+    inline bool forceDisplay() {return _force_display;}
     inline GraphMerger graphMerger(){return _gmerger;}
     inline LaserMessageTracker* tracker() {return _tracker;}
     inline SimpleGraph* graphMap() {return _graph_map;}
@@ -95,6 +96,7 @@ namespace srrg_mapper2d {
     bool _verbose;
     bool _multi_session;
     bool _multi_session_started;
+    bool _force_display;
     
     Cloud2DWithTrajectory* _current_cloud_trajectory;
     GraphMerger _gmerger;

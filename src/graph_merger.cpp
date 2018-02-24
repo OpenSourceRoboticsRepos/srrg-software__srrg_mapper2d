@@ -8,7 +8,7 @@ namespace srrg_mapper2d {
 
     //create projector of 2*M_PI 
     float fov = 2*M_PI; 
-    int num_ranges = 720;
+    int num_ranges = 1440; //0.25 degrees resolution
     _projector = new Projector2D;
     _projector->setFov(fov);
     _projector->setNumRanges(num_ranges);
@@ -343,14 +343,16 @@ namespace srrg_mapper2d {
     _vertices_to_merge.addVertices(vertices);
   }
 
-  void GraphMerger::triggerMerge(){
+  bool GraphMerger::triggerMerge(){
     OptimizableGraph::EdgeSet closures_in_buffer = _sgraph->closureBuffer().edgeSet();
     _vertices_to_merge.setClosuresBuffer(closures_in_buffer);
 
     _vertices_to_merge.init();
 
+    bool merge_triggered = false;
     OptimizableGraph::VertexSet vertices;
     while (_vertices_to_merge.getNextVertices(vertices)) {
+      merge_triggered = true;
       _sgraph->optimize(5);
 
       //Ordering vertices from oldest (lower id) to newest (higher id)
@@ -377,11 +379,13 @@ namespace srrg_mapper2d {
       connectNeighbors(newest_vertex, vertices_to_connect);
       _vertices_to_merge.removeVertices(vertices_to_remove);
       removeMergedVertices(vertices_to_remove);
+      _sgraph->optimize(5);
     }
 
     _vertices_to_merge.clean();
-
+    
     std::cerr << "TRIGGERING SET finished" << std::endl;
+    return merge_triggered;
   }
 
   void GraphMerger::connectNeighbors(OptimizableGraph::Vertex* reference_vertex, OptimizableGraph::VertexSet& neighbors){
