@@ -80,8 +80,9 @@ namespace srrg_mapper2d {
       *las2 = *las;
       _current_cloud_trajectory->pushWaypoint(las2);
 
-      //Place new vertex in the graph
       VertexSE2* previousVertex = _graph_map->currentVertex();
+      
+      //Place new vertex in the graph
       Vector3f pose = t2v(global_t);
       _graph_map->addVertex(pose, _current_cloud_trajectory);
       std::cerr << "Adding vertex: " << _graph_map->currentVertex()->id() << " Pose: " << t2v(global_t).transpose() << endl;
@@ -119,10 +120,21 @@ namespace srrg_mapper2d {
 		  << std::chrono::duration_cast<std::chrono::milliseconds>(time_optimization_end - time_optimization_start).count() << " ms" << std::endl;
       }
 
+      //Pruning previous vertex cloud. Need to be done with graph optimized
+      Cloud2DWithTrajectory* cloudPreviousVertex = (Cloud2DWithTrajectory*)_graph_map->vertexCloud(previousVertex);
+
+      Cloud2DWithTrajectoryMerger cmerger;
+      cmerger.setReference(cloudPreviousVertex);
+      cmerger.setCurrent(_current_cloud_trajectory);
+      cmerger.setProjector(_tracker->projector());
+      cmerger.prune();
+      *cloudPreviousVertex = *cmerger.cloudMerged();
+
       //Merging clouds
       if (_use_merger){
 	std::cerr << std::endl << "MERGER" << std::endl;
 	_gmerger.setGraphMap(_graph_map);
+	_gmerger.setCloudMergerProjector(_tracker->projector());
 
 	if (_graph_map->verticesToMerge().size()){
 	  for (std::set<OptimizableGraph::VertexSet>::iterator itvset = _graph_map->verticesToMerge().begin(); itvset != _graph_map->verticesToMerge().end(); itvset++){
