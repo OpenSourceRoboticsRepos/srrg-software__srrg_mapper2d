@@ -8,6 +8,7 @@ add_library(srrg_mapper2d_library
   graph_merger.cpp
   mapper2d.cpp
   mapper2d_params.cpp
+  condensed_graph_creator.cpp
 )
 target_link_libraries(srrg_mapper2d_library
   ${CSPARSE_LIBRARY}

@@ -6,6 +6,7 @@
 #include "aligner2d.h"
 #include "simple_graph.h"
 #include "merger_vertices_buffer.h"
+#include "condensed_graph_creator.h"
 
 namespace srrg_mapper2d {
 

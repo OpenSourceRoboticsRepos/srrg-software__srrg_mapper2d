@@ -388,6 +388,23 @@ namespace srrg_mapper2d {
     return merge_triggered;
   }
 
+
+  void GraphMerger::connectNeighbors(OptimizableGraph::Vertex* reference_vertex, OptimizableGraph::VertexSet& neighbors){
+
+    CondensedGraphCreator cg_creator(_sgraph->graph());
+    cg_creator.setGauge(reference_vertex);
+    cg_creator.setVertices(neighbors);
+    cg_creator.compute();
+
+    OptimizableGraph::EdgeSet edges = cg_creator.getCondensedGraph();
+
+    for (OptimizableGraph::EdgeSet::iterator ite=edges.begin(); ite!=edges.end(); ++ite){
+      OptimizableGraph::Edge* ev = (OptimizableGraph::Edge*)*ite;
+      _sgraph->graph()->addEdge(ev);
+    }
+
+  }
+  /*
   void GraphMerger::connectNeighbors(OptimizableGraph::Vertex* reference_vertex, OptimizableGraph::VertexSet& neighbors){
     //connects reference_vertex with all the vertices from neighbors
     VertexSE2* refvse2 = (VertexSE2*) reference_vertex;
@@ -484,6 +501,6 @@ namespace srrg_mapper2d {
 
     // }
 
-  }
+    }*/
 
 }
