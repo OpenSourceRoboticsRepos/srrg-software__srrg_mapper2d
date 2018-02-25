@@ -123,12 +123,11 @@ namespace srrg_mapper2d {
       //Pruning previous vertex cloud. Need to be done with graph optimized
       Cloud2DWithTrajectory* cloudPreviousVertex = (Cloud2DWithTrajectory*)_graph_map->vertexCloud(previousVertex);
 
-      Cloud2DWithTrajectoryMerger cmerger;
-      cmerger.setReference(cloudPreviousVertex);
-      cmerger.setCurrent(_current_cloud_trajectory);
-      cmerger.setProjector(_tracker->projector());
-      cmerger.prune();
-      *cloudPreviousVertex = *cmerger.cloudMerged();
+      _cmerger.setReference(cloudPreviousVertex);
+      _cmerger.setCurrent(_current_cloud_trajectory);
+      _cmerger.setProjector(_tracker->projector());
+      _cmerger.prune();
+      *cloudPreviousVertex = *_cmerger.cloudMerged();
 
       //Merging clouds
       if (_use_merger){

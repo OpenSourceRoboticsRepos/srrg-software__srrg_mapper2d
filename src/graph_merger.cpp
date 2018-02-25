@@ -122,7 +122,6 @@ namespace srrg_mapper2d {
   void GraphMerger::merge(VertexSE2* reference_vertex, VertexSE2* other_vertex) {
     //Merges cloud from other_vertex into reference_vertex.
 
-    Cloud2DWithTrajectory* cloud_merged = new Cloud2DWithTrajectory;
     Cloud2DWithTrajectory* cloud_origin = dynamic_cast<Cloud2DWithTrajectory*>(_sgraph->vertexCloud(reference_vertex));
     Cloud2DWithTrajectory* cloud_current = dynamic_cast<Cloud2DWithTrajectory*>(_sgraph->vertexCloud(other_vertex));
     
@@ -130,8 +129,9 @@ namespace srrg_mapper2d {
     _c2DMerger->setReference(cloud_origin);	  
     _c2DMerger->setCurrent(cloud_current);
     _c2DMerger->compute();
-    cloud_merged = _c2DMerger->cloudMerged();
-   
+   Cloud2DWithTrajectory* cloud_merged = _c2DMerger->cloudMerged();
+
+   /*
     //logging merge
     char filename1[100],filename2[100];
     sprintf(filename1, "cloud_merge_%d_%d.dat", _sgraph->currentVertex()->id(), reference_vertex->id());
@@ -143,7 +143,8 @@ namespace srrg_mapper2d {
     sprintf(filenamem, "cloud_merge_%d_%d_%d.dat", _sgraph->currentVertex()->id(), reference_vertex->id(), other_vertex->id());
     ofstream osm(filenamem);
     cloud_merged->save(osm);
-
+   */
+   
     //Replacing old reference cloud by merged one
     Cloud2DWithTrajectory* c = (Cloud2DWithTrajectory*) _sgraph->vertexCloud(other_vertex);
     delete c;
@@ -307,7 +308,8 @@ namespace srrg_mapper2d {
       std::cerr << v->id() << " ";
     }
     std::cerr << std::endl;
-    
+
+    //First vertex is the oldest
     OrderedVertexSet::iterator itv = vertices.begin();
     VertexSE2* v1 = (VertexSE2*) *itv;
     itv++;

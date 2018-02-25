@@ -100,6 +100,7 @@ namespace srrg_mapper2d {
     
     Cloud2DWithTrajectory* _current_cloud_trajectory;
     GraphMerger _gmerger;
+    Cloud2DWithTrajectoryMerger _cmerger;
 
     double _vertex_translation_threshold;
     double _vertex_rotation_threshold;
