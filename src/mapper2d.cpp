@@ -18,9 +18,9 @@ namespace srrg_mapper2d {
     _multi_session = false;
     _multi_session_started = false;
     _force_display = false;
+    _log_times = false;
+    _log_stream = 0;
   }
-
-
 
   bool Mapper2D::compute(LaserMessage* las){
     _force_display = false;
@@ -117,7 +117,10 @@ namespace srrg_mapper2d {
       std::chrono::steady_clock::time_point time_optimization_end = std::chrono::steady_clock::now();
       if (_verbose){
 	std::cerr << "Optimizing Graph took: "
-		  << std::chrono::duration_cast<std::chrono::milliseconds>(time_optimization_end - time_optimization_start).count() << " ms" << std::endl;
+		  << std::chrono::duration_cast<std::chrono::microseconds>(time_optimization_end - time_optimization_start).count()*1e-3 << " ms" << std::endl;
+      }
+      if (_log_times){
+	*(_log_stream) << std::chrono::duration_cast<std::chrono::microseconds>(time_optimization_end - time_optimization_start).count()*1e-3 << std::endl;
       }
 
       //Pruning previous vertex cloud. Need to be done with graph optimized
@@ -206,6 +209,10 @@ namespace srrg_mapper2d {
       std::cerr << "Optimizing Graph took: "
 		<< std::chrono::duration_cast<std::chrono::milliseconds>(time_optimization_end - time_optimization_start).count() << " ms" << std::endl;
     }
+    if (_log_times){
+      *(_log_stream) << std::chrono::duration_cast<std::chrono::milliseconds>(time_optimization_end - time_optimization_start).count() << std::endl;
+
+    }
     
     //Merging clouds
     std::cerr << "Last merging..." << _graph_map->verticesToMerge().size() << std::endl;
@@ -223,7 +230,7 @@ namespace srrg_mapper2d {
       }
       _graph_map->closureBuffer().clear();
       _gmerger.triggerMerge();
-      _graph_map->optimize(10);
+      _graph_map->optimize(5);
     }
 
     _graph_map->updateEllipseData();
@@ -349,6 +356,22 @@ namespace srrg_mapper2d {
     _multi_session_started = true;
     std::cerr << std::endl << "Session started" << std::endl;
     
+  }
+
+  void Mapper2D::setLogTimes(bool log_times) {
+    _log_times = log_times;
+    if (_log_times) {
+      if (_log_stream){
+	_log_stream->close();
+	delete _log_stream;
+      }
+      _log_stream = new ofstream("times_optimization.dat");
+    } else {
+      if (_log_stream){
+	_log_stream->close();
+	delete _log_stream;
+      }
+    }
   }
   
 }

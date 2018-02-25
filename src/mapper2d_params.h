@@ -14,6 +14,8 @@ namespace srrg_mapper2d {
     inline void setMapper(Mapper2D* mapper_) {_mapper = mapper_;}
     inline void setVerbose(bool verbose_) {_verbose = verbose_;}
     inline bool verbose() {return _verbose;}
+    inline void setLogTimes(bool log_times_) {_log_times = log_times_;}
+    inline bool logTimes() {return _log_times;}
     inline void setClosuresInlierThreshold(double closures_inlier_threshold_) {_closures_inlier_threshold = closures_inlier_threshold_;}
     inline double closuresInlierThreshold() {return _closures_inlier_threshold;}
     inline void setClosuresWindow(int closures_window_) {_closures_window = closures_window_;}
@@ -55,6 +57,7 @@ namespace srrg_mapper2d {
 
     //MAPPER PARAMETERS
     bool _verbose;
+    bool _log_times;
     bool _use_merger;
     double _vertex_translation_threshold;
     double _vertex_rotation_threshold;

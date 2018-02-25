@@ -16,6 +16,7 @@ namespace srrg_mapper2d {
     _matching_fov = 0.0;
 
     _verbose = false;
+    _log_times = false;
     _use_merger = false;
     _vertex_translation_threshold = 0.5;
     _vertex_rotation_threshold = M_PI_4;
@@ -38,10 +39,11 @@ namespace srrg_mapper2d {
     _mapper->graphMap()->setFov(_matching_fov);
 
     _mapper->setVerbose(_verbose);
+    _mapper->setLogTimes(_log_times);
     _mapper->setUseMerger(_use_merger);
     _mapper->setVertexTranslationThreshold(_vertex_translation_threshold);
     _mapper->setVertexRotationThreshold(_vertex_rotation_threshold);
-
+    
   }
 
 

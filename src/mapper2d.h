@@ -64,6 +64,7 @@ namespace srrg_mapper2d {
 
     inline void setUseMerger(bool use_merger) {_use_merger = use_merger;}
     inline void setVerbose(bool verbose) {_verbose = verbose;}
+    void setLogTimes(bool log_times);
     inline void setMultiSession(bool multi_session) {_multi_session = multi_session;}
     inline bool multiSessionStarted() {return _multi_session_started;}
     inline bool forceDisplay() {return _force_display;}
@@ -97,7 +98,9 @@ namespace srrg_mapper2d {
     bool _multi_session;
     bool _multi_session_started;
     bool _force_display;
-    
+    bool _log_times;
+    std::ofstream* _log_stream;
+
     Cloud2DWithTrajectory* _current_cloud_trajectory;
     GraphMerger _gmerger;
     Cloud2DWithTrajectoryMerger _cmerger;
