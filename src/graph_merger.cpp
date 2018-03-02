@@ -317,12 +317,14 @@ namespace srrg_mapper2d {
       VertexSE2* v2 = (VertexSE2*) *itv;
       merge(v1, v2);
 
+      /*
       //Logging merge
       Cloud2DWithTrajectory* cnew = (Cloud2DWithTrajectory*) _sgraph->vertexCloud(v2);
       char filename[100];
       sprintf(filename, "cloud_merge_after_%d_%d_%d.dat", _sgraph->currentVertex()->id(), v1->id(), v2->id());
       ofstream os(filename);
       cnew->save(os);
+      */
 
       itv++;
       v1 = v2;

@@ -348,7 +348,7 @@ namespace srrg_mapper2d {
     else{
       //use initial guess
       relative_transf = SE2(init_guess.cast<double>());
-      inf = 10*Eigen::Matrix3d::Identity();
+      inf = 100*Eigen::Matrix3d::Identity();
     }
 
     _graph_map->addEdge(closestv, _graph_map->currentVertex(), relative_transf, inf);
