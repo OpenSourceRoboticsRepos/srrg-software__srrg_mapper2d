@@ -14,4 +14,5 @@ This package requires:
 
 This package does not provide a full application itself. In order to try our SLAM system check the following packages and follow the instructions therein:  
 * [srrg_mapper2d_gui](https://gitlab.com/srrg-software/srrg_mapper2d_gui)
-<!-- * [srrg_mapper2d_ros](https://gitlab.com/srrg-software/srrg_mapper2d_ros) -->
+
+[comment]: # (* [srrg_mapper2d_ros](https://gitlab.com/srrg-software/srrg_mapper2d_ros))
