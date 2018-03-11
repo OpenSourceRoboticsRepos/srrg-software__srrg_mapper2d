@@ -28,11 +28,15 @@ namespace srrg_mapper2d {
     if (!las)
       return false;
 
+    if (las->ranges().size()<100)
+      return false;
+    
     if (_first_vertex) {
       std::cerr << "Need to call init first" << std::endl;
       return false;
     }
 
+    
     //Add laser message to tracker
     if (!_tracker->compute(las))
       return false;
