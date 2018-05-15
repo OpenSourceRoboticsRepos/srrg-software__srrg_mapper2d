@@ -524,7 +524,7 @@ namespace srrg_mapper2d {
     }
   }
 
-  void SimpleGraph::addScanFromCloud(VertexSE2* v, const Eigen::Isometry2f& transform){
+  void SimpleGraph::addScanFromCloud(VertexSE2* v){
     RobotLaser* rlaser = findLaserData(v);
     if (rlaser){
       //this vertex already has a laser data but we need to update its odomPose

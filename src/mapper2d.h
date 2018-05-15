@@ -74,7 +74,7 @@ namespace srrg_mapper2d {
 
     inline Cloud2DWithTrajectory* currentCloudTrajectory() {return _current_cloud_trajectory;}
 
-    void init(LaserMessage* las);
+    void init(LaserMessage* las, const Eigen::Isometry2f& init_pose = Eigen::Isometry2f::Identity());
     void initMultiSession(const Eigen::Isometry2f& start_session_pose = Eigen::Isometry2f::Identity());
     bool compute(LaserMessage* las);
     void finishMapping();

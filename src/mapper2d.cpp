@@ -269,7 +269,7 @@ namespace srrg_mapper2d {
     _first_vertex = true;
   }
 
-  void Mapper2D::init(LaserMessage* las){
+  void Mapper2D::init(LaserMessage* las, const Eigen::Isometry2f& init_pose){
     if (!_first_vertex){
       std::cerr << "Incorrect use of init. May you call clear() first? " << std::endl;
       return;
@@ -292,25 +292,23 @@ namespace srrg_mapper2d {
     if (!_tracker->compute(las))
       return;
 
-    Eigen::Isometry2f global_t = _tracker->globalT();
-
     //Preparing cloud
     _current_cloud_trajectory = new Cloud2DWithTrajectory;
-    _current_cloud_trajectory->setPose(global_t);
+    _current_cloud_trajectory->setPose(init_pose);
     _current_cloud_trajectory->add(*_tracker->reference());
     LaserMessage* las2 = new LaserMessage;
     *las2 = *las;
     _current_cloud_trajectory->pushWaypoint(las2); //stores original laserscan (debugging)
 
     //Adding first vertex
-    Vector3f pose = t2v(global_t);
+    Vector3f pose = t2v(init_pose);
     _graph_map->addVertex(pose, _current_cloud_trajectory);
-    std::cerr << "Adding vertex: " << _graph_map->currentVertex()->id() << " Pose: " << t2v(global_t).transpose() << endl;
+    std::cerr << "Adding vertex: " << _graph_map->currentVertex()->id() << " Pose: " << pose.transpose() << endl;
     
     _graph_map->addEllipseData(_graph_map->currentVertex());
 
-    _previous_vertex_t = global_t;
-    _previous_global_t = global_t;
+    _previous_vertex_t = init_pose;
+    _previous_global_t = _tracker->globalT();
 
     _first_vertex = false;
 
