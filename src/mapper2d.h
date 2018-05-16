@@ -86,8 +86,8 @@ namespace srrg_mapper2d {
     LaserMessageTracker* _tracker;
     SimpleGraph* _graph_map;
 
-    Eigen::Isometry2f _previous_vertex_t;
-    Eigen::Isometry2f _previous_global_t;
+    Eigen::Isometry2f _previous_vertex_tracker_t;
+    Eigen::Isometry2f _previous_tracker_t;
 
     CovarianceAccumulator _ca;
 

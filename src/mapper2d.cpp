@@ -6,8 +6,8 @@ namespace srrg_mapper2d {
     _tracker = tracker;
     _graph_map = graph_map;
 
-    _previous_vertex_t = Eigen::Isometry2f::Identity();
-    _previous_global_t = Eigen::Isometry2f::Identity();
+    _previous_vertex_tracker_t = Eigen::Isometry2f::Identity();
+    _previous_tracker_t = Eigen::Isometry2f::Identity();
 
     _ca.init();
 
@@ -43,10 +43,10 @@ namespace srrg_mapper2d {
 
     //Check displacement transform and covariance
     Eigen::Isometry2f global_t = _tracker->globalT();
-    Eigen::Isometry2f relative_tracker_t = _previous_global_t.inverse() * global_t;
+    Eigen::Isometry2f relative_tracker_t = _previous_tracker_t.inverse() * global_t;
     Eigen::Matrix3f cov = _tracker->solver()->informationMatrix().inverse();
     _ca.Oplus(relative_tracker_t, cov);
-    _previous_global_t = global_t;
+    _previous_tracker_t = global_t;
 
     //Managing cloud with trajectory waypoints
     if (_track_new_cloud){
@@ -70,26 +70,26 @@ namespace srrg_mapper2d {
     }
 
     Tracker2D::Status status = _tracker->status();
-    Eigen::Isometry2f delta_t = _previous_vertex_t.inverse() * global_t;
+    Eigen::Isometry2f delta_t = _previous_vertex_tracker_t.inverse() * global_t;
     Eigen::Vector3f delta_tv = t2v(delta_t);
     //Check if we add a new vertex into the graph
     if (delta_t.translation().norm() > _vertex_translation_threshold || 
 	fabs(delta_tv.z()) > _vertex_rotation_threshold || 
 	status!=Tracker2D::OK){
-    
+
       //Preparing cloud final data
       _current_cloud_trajectory->add(*_tracker->reference());
       _current_cloud_trajectory->setPose(global_t);
       LaserMessage* las2 = new LaserMessage;
       *las2 = *las;
       _current_cloud_trajectory->pushWaypoint(las2);
-
+      
       VertexSE2* previousVertex = _graph_map->currentVertex();
       
       //Place new vertex in the graph
       Vector3f pose = t2v(global_t);
       _graph_map->addVertex(pose, _current_cloud_trajectory);
-      std::cerr << "Adding vertex: " << _graph_map->currentVertex()->id() << " Pose: " << t2v(global_t).transpose() << endl;
+      std::cerr << "Adding vertex: " << _graph_map->currentVertex()->id() << endl;
 
       _graph_map->addEllipseData(_graph_map->currentVertex());
 
@@ -153,7 +153,7 @@ namespace srrg_mapper2d {
 
       _graph_map->updateEllipseData();
       
-      _previous_vertex_t = global_t;
+      _previous_vertex_tracker_t = global_t;
       _track_new_cloud = true;
       _ca.init();
     }
@@ -164,10 +164,10 @@ namespace srrg_mapper2d {
 
     //Check last tracker info
     Eigen::Isometry2f global_t = _tracker->globalT();
-    Eigen::Isometry2f relative_tracker_t = _previous_global_t.inverse() * global_t;
+    Eigen::Isometry2f relative_tracker_t = _previous_tracker_t.inverse() * global_t;
     Eigen::Matrix3f cov = _tracker->solver()->informationMatrix().inverse();
     _ca.Oplus(relative_tracker_t, cov);
-    _previous_global_t = global_t;
+    _previous_tracker_t = global_t;
 
     //Preparing cloud final data
     _current_cloud_trajectory->add(*_tracker->reference());
@@ -187,7 +187,7 @@ namespace srrg_mapper2d {
 
     //Get edge covariance from accumulator
     Eigen::Matrix3d inf = _ca.P().inverse().cast<double>();
-    Eigen::Isometry2f delta_t = _previous_vertex_t.inverse() * global_t;
+    Eigen::Isometry2f delta_t = _previous_vertex_tracker_t.inverse() * global_t;
     SE2 relative_transf(delta_t.cast<double>());
     _graph_map->addEdge(previousVertex, _graph_map->currentVertex(), relative_transf, inf);
 
@@ -257,8 +257,8 @@ namespace srrg_mapper2d {
     tracker()->setProjector(NULL);
     graphMap()->clear();
 
-    _previous_vertex_t = Eigen::Isometry2f::Identity();
-    _previous_global_t = Eigen::Isometry2f::Identity();
+    _previous_vertex_tracker_t = Eigen::Isometry2f::Identity();
+    _previous_tracker_t = Eigen::Isometry2f::Identity();
 
     _ca.init();
 
@@ -307,8 +307,8 @@ namespace srrg_mapper2d {
     
     _graph_map->addEllipseData(_graph_map->currentVertex());
 
-    _previous_vertex_t = init_pose;
-    _previous_global_t = _tracker->globalT();
+    _previous_vertex_tracker_t = _tracker->globalT();
+    _previous_tracker_t = _tracker->globalT();
 
     _first_vertex = false;
 
