@@ -182,6 +182,11 @@ namespace srrg_mapper2d {
 
   void Mapper2D::finishMapping(){
 
+    if (_first_vertex) {
+      std::cerr << "Mapper was not started" << std::endl;
+      return;
+    }
+    
     //Check last tracker info
     Eigen::Isometry2f global_t = _tracker->globalT();
     Eigen::Isometry2f relative_tracker_t = _previous_tracker_t.inverse() * global_t;
