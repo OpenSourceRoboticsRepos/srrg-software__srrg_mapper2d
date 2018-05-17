@@ -72,7 +72,6 @@ namespace srrg_mapper2d {
     
     Eigen::Isometry2f estimate() const {
       Eigen::Isometry2f est = _estimate*_relative_odom;
-      std::cerr << "ESTIMATE: " << est.matrix() << std::endl;
       return est;
     }
     // Sets last estimate, we also need current tracker and odom pose for future computation of increments
