@@ -54,6 +54,59 @@ namespace srrg_mapper2d {
   };
 
 
+  struct PoseAccumulator {
+    //Keeps track of current pose of the robot
+    //New estimates arrive when new vertices are added into the graph
+    //Meanwhile, tracker can also provide increments between vertices
+    //which are applied to previous estimates to obtain a new rough estimate
+    //Tracker can skip scans for efficiency so intermediate odom measurements are also considered
+    PoseAccumulator() {
+      init();
+    }
+    void init() {
+      _estimate = Eigen::Isometry2f::Identity();
+      _tracker = Eigen::Isometry2f::Identity();
+      _odom = Eigen::Isometry2f::Identity();
+      _relative_odom = Eigen::Isometry2f::Identity();
+    }
+    
+    Eigen::Isometry2f estimate() const {
+      Eigen::Isometry2f est = _estimate*_relative_odom;
+      std::cerr << "ESTIMATE: " << est.matrix() << std::endl;
+      return est;
+    }
+    // Sets last estimate, we also need current tracker and odom pose for future computation of increments
+    void setEstimate(const Eigen::Isometry2f& estimate, const Eigen::Isometry2f& tracker, const Eigen::Isometry2f& odom) {
+      _estimate = estimate;
+      _tracker = tracker;
+      _odom = odom;
+      _relative_odom = Eigen::Isometry2f::Identity();
+    }
+  
+    void setTracker(const Eigen::Isometry2f& tracker, const Eigen::Isometry2f& odom) {
+      //Compute relative tracker pose since last pose update
+      Eigen::Isometry2f relative_tracker = _tracker.inverse()*tracker;
+      //Update estimate
+      _estimate = _estimate * relative_tracker;
+    
+      _tracker = tracker;
+      _odom = odom;
+      _relative_odom = Eigen::Isometry2f::Identity();
+    }
+
+    void setOdom(const Eigen::Isometry2f& odom){
+      //Accumulate odometry since last tracker measurement
+      _relative_odom = _relative_odom * _odom.inverse() * odom;
+      _odom = odom;
+    }
+  
+  protected:
+    Eigen::Isometry2f _estimate;
+    Eigen::Isometry2f _tracker;
+    Eigen::Isometry2f _odom;
+    Eigen::Isometry2f _relative_odom;
+  };
+
   class Mapper2D {
   public:
 
@@ -71,6 +124,7 @@ namespace srrg_mapper2d {
     inline GraphMerger graphMerger(){return _gmerger;}
     inline LaserMessageTracker* tracker() {return _tracker;}
     inline SimpleGraph* graphMap() {return _graph_map;}
+    inline Eigen::Isometry2f estimate() {return _pa.estimate();}
 
     inline Cloud2DWithTrajectory* currentCloudTrajectory() {return _current_cloud_trajectory;}
 
@@ -90,7 +144,8 @@ namespace srrg_mapper2d {
     Eigen::Isometry2f _previous_tracker_t;
 
     CovarianceAccumulator _ca;
-
+    PoseAccumulator _pa;
+    
     bool _track_new_cloud;
     bool _first_vertex;
     bool _use_merger;

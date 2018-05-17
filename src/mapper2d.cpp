@@ -10,7 +10,8 @@ namespace srrg_mapper2d {
     _previous_tracker_t = Eigen::Isometry2f::Identity();
 
     _ca.init();
-
+    _pa.init();
+    
     _track_new_cloud = true;
     _current_cloud_trajectory = NULL;
 
@@ -38,8 +39,14 @@ namespace srrg_mapper2d {
 
     
     //Add laser message to tracker
-    if (!_tracker->compute(las))
+    if (!_tracker->compute(las)){
+      //Increment rough estimate with odometry 
+      Eigen::Isometry2f pa_odom = toIsometry2f(las->odometry());
+      _pa.setOdom(pa_odom);
+      _pa.estimate();
+      
       return false;
+    }
 
     //Check displacement transform and covariance
     Eigen::Isometry2f global_t = _tracker->globalT();
@@ -156,6 +163,19 @@ namespace srrg_mapper2d {
       _previous_vertex_tracker_t = global_t;
       _track_new_cloud = true;
       _ca.init();
+
+      //Set estimate in pose accumulator
+      Eigen::Isometry2f pa_estimate = _graph_map->currentVertex()->estimate().toIsometry().cast<float>();
+      Eigen::Isometry2f pa_tracker = global_t;
+      Eigen::Isometry2f pa_odom = toIsometry2f(las->odometry());
+      _pa.setEstimate(pa_estimate, pa_tracker, pa_odom);
+      _pa.estimate();
+    } else {
+      //Increment rough estimate with tracker pose 
+      Eigen::Isometry2f pa_tracker = global_t;
+      Eigen::Isometry2f pa_odom = toIsometry2f(las->odometry());
+      _pa.setTracker(pa_tracker, pa_odom);
+      _pa.estimate();
     }
     return true;
   }
@@ -261,7 +281,8 @@ namespace srrg_mapper2d {
     _previous_tracker_t = Eigen::Isometry2f::Identity();
 
     _ca.init();
-
+    _pa.init();
+    
     _track_new_cloud = true;
     
     _current_cloud_trajectory = NULL;
@@ -312,6 +333,12 @@ namespace srrg_mapper2d {
 
     _first_vertex = false;
 
+    Eigen::Isometry2f pa_estimate = init_pose;
+    Eigen::Isometry2f pa_tracker = _previous_vertex_tracker_t;
+    Eigen::Isometry2f pa_odom = toIsometry2f(las->odometry());
+    _pa.setEstimate(pa_estimate, pa_tracker, pa_odom);
+    _pa.estimate();
+    
     if (_multi_session)
       _multi_session_started = false;
       
