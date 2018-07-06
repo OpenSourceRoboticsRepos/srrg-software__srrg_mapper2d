@@ -9,6 +9,14 @@ This package requires:
 * [srrg_core](https://gitlab.com/srrg-software/srrg_core)
 * [srrg_scan_matcher](https://gitlab.com/srrg-software/srrg_scan_matcher)
 
+This package depends on **g2o**:
+* [g2o](https://github.com/RainerKuemmerle/g2o)
+
+## Installation
+
+Clone and compile the above mentioned packages on your catkin workspace.
+For a clean installation of the `srrg` environment check [srrg_scripts](https://gitlab.com/srrg-software/srrg_scripts) using as option `packages_mapper2d.txt` during the setup.
+
 ## Usage
 
 This package does not provide a full application itself. In order to try our SLAM system check the following packages and follow the instructions therein:  
